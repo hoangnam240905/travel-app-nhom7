@@ -1,0 +1,535 @@
+import 'package:flutter/material.dart';
+import '../../constants/app_colors.dart';
+import '../../constants/app_text_styles.dart';
+import '../../models/destination_model.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/rating_widget.dart';
+
+class DestinationDetailScreen extends StatefulWidget {
+  const DestinationDetailScreen({super.key});
+
+  @override
+  State<DestinationDetailScreen> createState() =>
+      _DestinationDetailScreenState();
+}
+
+class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
+  bool _isFavorite = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final destination =
+        ModalRoute.of(context)?.settings.arguments as DestinationModel?;
+
+    if (destination == null) {
+      return const Scaffold(
+        body: Center(child: Text('Không tìm thấy thông tin địa điểm')),
+      );
+    }
+
+    _isFavorite = destination.isFavorite;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: CustomScrollView(
+        slivers: [
+          // ─── Hero image sliver app bar ─────────────────────────────
+          SliverAppBar(
+            expandedHeight: 300,
+            pinned: true,
+            backgroundColor: AppColors.surface,
+            elevation: 0,
+            leading: GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                margin: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.surface.withOpacity(0.9),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.arrow_back_rounded,
+                    color: AppColors.textPrimary, size: 22),
+              ),
+            ),
+            actions: [
+              GestureDetector(
+                onTap: () => setState(() => _isFavorite = !_isFavorite),
+                child: Container(
+                  margin: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface.withOpacity(0.9),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(
+                      _isFavorite ? Icons.favorite : Icons.favorite_border,
+                      color: _isFavorite ? AppColors.danger : AppColors.textSecondary,
+                      size: 22,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              background: Image.network(
+                destination.imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: AppColors.cardBg,
+                  child: const Icon(Icons.image_not_supported_outlined,
+                      size: 64, color: AppColors.textHint),
+                ),
+                loadingBuilder: (ctx, child, prog) {
+                  if (prog == null) return child;
+                  return Container(color: AppColors.cardBg);
+                },
+              ),
+            ),
+          ),
+
+          // ─── Content ────────────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: const BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  topRight: Radius.circular(24),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Title block
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(24),
+                        topRight: Radius.circular(24),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(destination.name,
+                            style: AppTextStyles.displayMedium),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(Icons.location_on_outlined,
+                                color: AppColors.textSecondary, size: 16),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(destination.location,
+                                  style: AppTextStyles.bodyMedium.copyWith(
+                                      color: AppColors.textSecondary)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        AppButton(
+                          label: '⊕  Thêm vào lịch trình',
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Tính năng sẽ có trong giai đoạn 2'),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Info tiles
+                  if (destination.distance.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                              child: _InfoTile(
+                            icon: Icons.route_outlined,
+                            label: 'KHOẢNG CÁCH',
+                            value: destination.distance,
+                          )),
+                          const SizedBox(width: 10),
+                          Expanded(
+                              child: _InfoTile(
+                            icon: Icons.directions_bus_outlined,
+                            label: 'PHƯƠNG TIỆN',
+                            value: destination.transport,
+                          )),
+                        ],
+                      ),
+                    ),
+                  if (destination.duration.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                              child: _InfoTile(
+                            icon: Icons.access_time_rounded,
+                            label: 'THỜI GIAN',
+                            value: destination.duration,
+                          )),
+                          const SizedBox(width: 10),
+                          Expanded(
+                              child: _InfoTile(
+                            icon: Icons.account_balance_wallet_outlined,
+                            label: 'DỰ TÍNH CHI PHÍ',
+                            value: destination.estimatedCost,
+                          )),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+
+                  // Map placeholder
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Container(
+                      height: 160,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        color: AppColors.cardBg,
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.map_outlined,
+                              size: 48, color: AppColors.primary),
+                          const SizedBox(height: 8),
+                          Text('Bản đồ khu vực',
+                              style: AppTextStyles.bodyMedium
+                                  .copyWith(color: AppColors.textSecondary)),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.open_in_new_rounded,
+                                    size: 14, color: AppColors.primary),
+                                const SizedBox(width: 4),
+                                Text('Mở bản đồ lớn',
+                                    style: AppTextStyles.labelMedium.copyWith(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.w600)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Description
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Giới thiệu', style: AppTextStyles.headlineMedium),
+                        const SizedBox(height: 8),
+                        Text(destination.description,
+                            style: AppTextStyles.bodyMedium
+                                .copyWith(color: AppColors.textSecondary, height: 1.6)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Nearby services
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Dịch vụ lân cận',
+                            style: AppTextStyles.headlineMedium),
+                        Text('Tất cả',
+                            style: AppTextStyles.link.copyWith(fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 185,
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        _ServiceCard(
+                          name: 'Vinpearl Resort & Spa',
+                          type: 'KHÁCH SẠN',
+                          rating: 4.9,
+                          price: 'Từ 2.500.000đ / đêm',
+                          color: const Color(0xFF1565C0),
+                        ),
+                        const SizedBox(width: 12),
+                        _ServiceCard(
+                          name: 'Hải Sản Tươi Sống',
+                          type: 'NHÀ HÀNG',
+                          rating: 4.6,
+                          price: 'Từ 150.000đ / người',
+                          color: const Color(0xFF00897B),
+                        ),
+                        const SizedBox(width: 12),
+                        _ServiceCard(
+                          name: 'Du Thuyền 5 Sao',
+                          type: 'TOUR',
+                          rating: 4.8,
+                          price: 'Từ 1.200.000đ / người',
+                          color: const Color(0xFF6A1B9A),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Reviews section
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Đánh giá', style: AppTextStyles.headlineMedium),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(destination.rating.toString(),
+                                    style: AppTextStyles.displayLarge
+                                        .copyWith(color: AppColors.primary)),
+                                RatingWidget(
+                                  rating: destination.rating,
+                                  size: 18,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Dựa trên ${_fmt(destination.reviewCount)} nhận xét',
+                                  style: AppTextStyles.caption,
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            GestureDetector(
+                              onTap: () {},
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text('Xem tất cả',
+                                    style: AppTextStyles.buttonMedium
+                                        .copyWith(fontSize: 13)),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        ...destination.reviews.map((r) => _ReviewItem(review: r)),
+                        if (destination.reviews.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              'Chưa có đánh giá nào.',
+                              style: AppTextStyles.bodyMedium
+                                  .copyWith(color: AppColors.textSecondary),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 32 + MediaQuery.of(context).padding.bottom),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _fmt(int count) =>
+      count >= 1000 ? '${(count / 1000).toStringAsFixed(1)}k' : '$count';
+}
+
+class _InfoTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoTile({required this.icon, required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.primary, size: 20),
+          const SizedBox(height: 6),
+          Text(label, style: AppTextStyles.labelSmall),
+          const SizedBox(height: 2),
+          Text(value,
+              style: AppTextStyles.headlineSmall.copyWith(fontSize: 15)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ServiceCard extends StatelessWidget {
+  final String name;
+  final String type;
+  final double rating;
+  final String price;
+  final Color color;
+
+  const _ServiceCard({
+    required this.name,
+    required this.type,
+    required this.rating,
+    required this.price,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 170,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 8)
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 72,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(
+              child: Icon(Icons.business_rounded, color: color, size: 36),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(type,
+                style: AppTextStyles.labelSmall.copyWith(
+                    color: color, fontSize: 9, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              const Icon(Icons.star_rounded, color: AppColors.star, size: 12),
+              const SizedBox(width: 3),
+              Text(rating.toString(),
+                  style: AppTextStyles.labelMedium
+                      .copyWith(fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(name,
+              style: AppTextStyles.bodySmall
+                  .copyWith(color: AppColors.textPrimary, fontSize: 12),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          Text(price, style: AppTextStyles.price, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewItem extends StatelessWidget {
+  final ReviewModel review;
+  const _ReviewItem({required this.review});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundImage: NetworkImage(review.avatarUrl),
+            backgroundColor: AppColors.primarySurface,
+            onBackgroundImageError: (_, __) {},
+            child: Text(
+              review.userName.isNotEmpty ? review.userName[0] : '?',
+              style: AppTextStyles.labelLarge
+                  .copyWith(color: AppColors.primary),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(review.userName,
+                        style: AppTextStyles.labelLarge),
+                    const Spacer(),
+                    RatingWidget(rating: review.rating, size: 14),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(review.timeAgo, style: AppTextStyles.caption),
+                const SizedBox(height: 6),
+                Text(
+                  '"${review.comment}"',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.textSecondary,
+                      fontStyle: FontStyle.italic),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

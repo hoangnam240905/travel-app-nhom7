@@ -1,0 +1,109 @@
+import 'package:flutter/material.dart';
+import '../constants/app_colors.dart';
+import '../constants/app_text_styles.dart';
+//import '../models/destination_model.dart';
+import 'rating_widget.dart';
+import '../models/review_model.dart';
+
+class ReviewManagementItem extends StatelessWidget {
+  final ReviewModel review;
+  final VoidCallback onDelete;
+  final VoidCallback onReply;
+
+  const ReviewManagementItem({
+    super.key,
+    required this.review,
+    required this.onDelete,
+    required this.onReply,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: AppColors.primarySurface,
+                backgroundImage: review.avatarUrl.isNotEmpty
+                    ? NetworkImage(review.avatarUrl)
+                    : null,
+                onBackgroundImageError: (_, __) {},
+                child: review.avatarUrl.isEmpty
+                    ? Text(
+                        review.userName.isNotEmpty ? review.userName[0] : '?',
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: AppColors.primary,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  review.userName,
+                  style: AppTextStyles.headlineMedium,
+                ),
+              ),
+              RatingWidget(rating: review.rating, size: 14),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(review.timeAgo, style: AppTextStyles.caption),
+          const SizedBox(height: 8),
+          Text(review.comment, style: AppTextStyles.bodyMedium),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton.icon(
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                label: const Text('Xóa'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.danger,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: onReply,
+                icon: const Icon(Icons.reply_rounded, size: 16),
+                label: const Text('Phản hồi'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.textWhite,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

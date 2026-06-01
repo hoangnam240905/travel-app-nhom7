@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "839677726599",
+    "project_id": "travel-app-nhom7",
+    "storage_bucket": "travel-app-nhom7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:839677726599:android:049c33ec6bab5acd3bcd22",
+        "android_client_info": {
+          "package_name": "com.example.flutter_project_travel_07"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCy2NN5kRLV_kRreCXdziDlEQfZlFoU8Qg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
