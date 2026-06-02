@@ -10,6 +10,7 @@ class AdminFormTextField extends StatelessWidget {
   final TextInputType keyboardType;
   final Widget? suffixIcon;
   final String? Function(String?)? validator;
+  final ValueChanged<String>? onChanged;
 
   const AdminFormTextField({
     super.key,
@@ -20,6 +21,7 @@ class AdminFormTextField extends StatelessWidget {
     this.keyboardType = TextInputType.text,
     this.suffixIcon,
     this.validator,
+    this.onChanged,
   });
 
   @override
@@ -35,12 +37,18 @@ class AdminFormTextField extends StatelessWidget {
           keyboardType: keyboardType,
           style: AppTextStyles.bodyLarge,
           validator: validator,
+          onChanged: onChanged,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppTextStyles.bodyLarge.copyWith(color: AppColors.textHint),
+            hintStyle: AppTextStyles.bodyLarge.copyWith(
+              color: AppColors.textHint,
+            ),
             filled: true,
             fillColor: AppColors.surface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(color: AppColors.border),

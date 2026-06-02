@@ -4,6 +4,7 @@ import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/destination_model.dart';
 import '../../services/destination_service.dart';
+import '../../widgets/app_image.dart';
 import '../../widgets/destination_card_horizontal.dart';
 import '../../widgets/search_bar_widget.dart';
 import '../../widgets/section_header.dart';
@@ -184,11 +185,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                               child: Opacity(
                                 opacity: 0.35,
-                                child: Image.network(
-                                  'https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=400',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      const SizedBox(),
+                                child: const AppImage(
+                                  imageUrl:
+                                      'https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=400',
                                 ),
                               ),
                             ),
@@ -509,16 +508,7 @@ class _RegionCard extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (destinations.isNotEmpty)
-                Image.network(
-                  destinations.first.imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) =>
-                      Container(color: color.withOpacity(0.5)),
-                  loadingBuilder: (ctx, child, prog) {
-                    if (prog == null) return child;
-                    return Container(color: color.withOpacity(0.3));
-                  },
-                )
+                AppImage(imageUrl: destinations.first.imageUrl)
               else
                 Container(color: color.withOpacity(0.5)),
               Container(
@@ -590,20 +580,11 @@ class _TopRatedItem extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                destination.imageUrl,
+              child: AppImage(
+                imageUrl: destination.imageUrl,
                 width: 64,
                 height: 64,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  width: 64,
-                  height: 64,
-                  color: AppColors.cardBg,
-                  child: const Icon(
-                    Icons.image_outlined,
-                    color: AppColors.textHint,
-                  ),
-                ),
+                placeholderIcon: Icons.image_outlined,
               ),
             ),
             const SizedBox(width: 14),

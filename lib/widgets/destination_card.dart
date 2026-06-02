@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 import '../models/destination_model.dart';
+import 'app_image.dart';
 
 /// Large vertical card dùng trong Search Results
 class DestinationCard extends StatelessWidget {
@@ -44,28 +45,11 @@ class DestinationCard extends StatelessWidget {
                     topLeft: Radius.circular(16),
                     topRight: Radius.circular(16),
                   ),
-                  child: Image.network(
-                    destination.imageUrl,
+                  child: AppImage(
+                    imageUrl: destination.imageUrl,
                     height: 200,
                     width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      height: 200,
-                      color: AppColors.cardBg,
-                      child: const Icon(Icons.image_not_supported_outlined,
-                          color: AppColors.textHint, size: 48),
-                    ),
-                    loadingBuilder: (ctx, child, prog) {
-                      if (prog == null) return child;
-                      return Container(
-                        height: 200,
-                        color: AppColors.cardBg,
-                        child: const Center(
-                          child: CircularProgressIndicator(
-                              color: AppColors.primary, strokeWidth: 2),
-                        ),
-                      );
-                    },
+                    placeholderIcon: Icons.image_not_supported_outlined,
                   ),
                 ),
                 // Favourite button
@@ -121,15 +105,20 @@ class DestinationCard extends StatelessWidget {
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.primarySurface,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.star_rounded,
-                                color: AppColors.star, size: 14),
+                            const Icon(
+                              Icons.star_rounded,
+                              color: AppColors.star,
+                              size: 14,
+                            ),
                             const SizedBox(width: 3),
                             Text(
                               destination.rating.toStringAsFixed(1),
@@ -146,8 +135,11 @@ class DestinationCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.location_on_outlined,
-                          color: AppColors.textSecondary, size: 13),
+                      const Icon(
+                        Icons.location_on_outlined,
+                        color: AppColors.textSecondary,
+                        size: 13,
+                      ),
                       const SizedBox(width: 3),
                       Expanded(
                         child: Text(

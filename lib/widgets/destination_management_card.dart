@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 import '../models/destination_model.dart';
+import 'app_image.dart';
 
 class DestinationManagementCard extends StatelessWidget {
   final DestinationModel destination;
@@ -30,17 +31,11 @@ class DestinationManagementCard extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.network(
-                destination.imageUrl,
+              child: AppImage(
+                imageUrl: destination.imageUrl,
                 width: 80,
                 height: 80,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  width: 80,
-                  height: 80,
-                  color: AppColors.cardBg,
-                  child: const Icon(Icons.image_not_supported_outlined, color: AppColors.textHint),
-                ),
+                placeholderIcon: Icons.image_not_supported_outlined,
               ),
             ),
             const SizedBox(width: 12),
@@ -48,34 +43,51 @@ class DestinationManagementCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(destination.name,
-                      style: AppTextStyles.headlineMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                  Text(
+                    destination.name,
+                    style: AppTextStyles.headlineMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.location_on_outlined,
-                          size: 14, color: AppColors.textSecondary),
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 14,
+                        color: AppColors.textSecondary,
+                      ),
                       const SizedBox(width: 4),
                       Expanded(
-                        child: Text(destination.location,
-                            style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textSecondary),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
+                        child: Text(
+                          destination.location,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.star_rounded, size: 14, color: AppColors.star),
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 14,
+                        color: AppColors.star,
+                      ),
                       const SizedBox(width: 4),
-                      Text(destination.rating.toString(), style: AppTextStyles.labelMedium),
+                      Text(
+                        destination.rating.toString(),
+                        style: AppTextStyles.labelMedium,
+                      ),
                       const SizedBox(width: 8),
-                      Text('${destination.reviewCount} đánh giá',
-                          style: AppTextStyles.caption),
+                      Text(
+                        '${destination.reviewCount} đánh giá',
+                        style: AppTextStyles.caption,
+                      ),
                     ],
                   ),
                 ],
@@ -85,12 +97,18 @@ class DestinationManagementCard extends StatelessWidget {
               children: [
                 IconButton(
                   onPressed: onEdit,
-                  icon: const Icon(Icons.edit_rounded, color: AppColors.primary),
+                  icon: const Icon(
+                    Icons.edit_rounded,
+                    color: AppColors.primary,
+                  ),
                   tooltip: 'Sửa',
                 ),
                 IconButton(
                   onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.danger,
+                  ),
                   tooltip: 'Xóa',
                 ),
               ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/destination_model.dart';
+import '../../widgets/app_image.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/rating_widget.dart';
 
@@ -47,8 +48,11 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                   color: AppColors.surface.withOpacity(0.9),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary, size: 22),
+                child: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                  size: 22,
+                ),
               ),
             ),
             actions: [
@@ -64,7 +68,9 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                     padding: const EdgeInsets.all(8),
                     child: Icon(
                       _isFavorite ? Icons.favorite : Icons.favorite_border,
-                      color: _isFavorite ? AppColors.danger : AppColors.textSecondary,
+                      color: _isFavorite
+                          ? AppColors.danger
+                          : AppColors.textSecondary,
                       size: 22,
                     ),
                   ),
@@ -72,18 +78,9 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              background: Image.network(
-                destination.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: AppColors.cardBg,
-                  child: const Icon(Icons.image_not_supported_outlined,
-                      size: 64, color: AppColors.textHint),
-                ),
-                loadingBuilder: (ctx, child, prog) {
-                  if (prog == null) return child;
-                  return Container(color: AppColors.cardBg);
-                },
+              background: AppImage(
+                imageUrl: destination.imageUrl,
+                placeholderIcon: Icons.image_not_supported_outlined,
               ),
             ),
           ),
@@ -115,18 +112,26 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(destination.name,
-                            style: AppTextStyles.displayMedium),
+                        Text(
+                          destination.name,
+                          style: AppTextStyles.displayMedium,
+                        ),
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            const Icon(Icons.location_on_outlined,
-                                color: AppColors.textSecondary, size: 16),
+                            const Icon(
+                              Icons.location_on_outlined,
+                              color: AppColors.textSecondary,
+                              size: 16,
+                            ),
                             const SizedBox(width: 4),
                             Expanded(
-                              child: Text(destination.location,
-                                  style: AppTextStyles.bodyMedium.copyWith(
-                                      color: AppColors.textSecondary)),
+                              child: Text(
+                                destination.location,
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -136,7 +141,9 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                           onPressed: () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Tính năng sẽ có trong giai đoạn 2'),
+                                content: Text(
+                                  'Tính năng sẽ có trong giai đoạn 2',
+                                ),
                               ),
                             );
                           },
@@ -153,18 +160,20 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                       child: Row(
                         children: [
                           Expanded(
-                              child: _InfoTile(
-                            icon: Icons.route_outlined,
-                            label: 'KHOẢNG CÁCH',
-                            value: destination.distance,
-                          )),
+                            child: _InfoTile(
+                              icon: Icons.route_outlined,
+                              label: 'KHOẢNG CÁCH',
+                              value: destination.distance,
+                            ),
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
-                              child: _InfoTile(
-                            icon: Icons.directions_bus_outlined,
-                            label: 'PHƯƠNG TIỆN',
-                            value: destination.transport,
-                          )),
+                            child: _InfoTile(
+                              icon: Icons.directions_bus_outlined,
+                              label: 'PHƯƠNG TIỆN',
+                              value: destination.transport,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -175,18 +184,20 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                       child: Row(
                         children: [
                           Expanded(
-                              child: _InfoTile(
-                            icon: Icons.access_time_rounded,
-                            label: 'THỜI GIAN',
-                            value: destination.duration,
-                          )),
+                            child: _InfoTile(
+                              icon: Icons.access_time_rounded,
+                              label: 'THỜI GIAN',
+                              value: destination.duration,
+                            ),
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
-                              child: _InfoTile(
-                            icon: Icons.account_balance_wallet_outlined,
-                            label: 'DỰ TÍNH CHI PHÍ',
-                            value: destination.estimatedCost,
-                          )),
+                            child: _InfoTile(
+                              icon: Icons.account_balance_wallet_outlined,
+                              label: 'DỰ TÍNH CHI PHÍ',
+                              value: destination.estimatedCost,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -206,16 +217,24 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.map_outlined,
-                              size: 48, color: AppColors.primary),
+                          const Icon(
+                            Icons.map_outlined,
+                            size: 48,
+                            color: AppColors.primary,
+                          ),
                           const SizedBox(height: 8),
-                          Text('Bản đồ khu vực',
-                              style: AppTextStyles.bodyMedium
-                                  .copyWith(color: AppColors.textSecondary)),
+                          Text(
+                            'Bản đồ khu vực',
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
                           const SizedBox(height: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 6),
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
                               borderRadius: BorderRadius.circular(20),
@@ -224,13 +243,19 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.open_in_new_rounded,
-                                    size: 14, color: AppColors.primary),
+                                const Icon(
+                                  Icons.open_in_new_rounded,
+                                  size: 14,
+                                  color: AppColors.primary,
+                                ),
                                 const SizedBox(width: 4),
-                                Text('Mở bản đồ lớn',
-                                    style: AppTextStyles.labelMedium.copyWith(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.w600)),
+                                Text(
+                                  'Mở bản đồ lớn',
+                                  style: AppTextStyles.labelMedium.copyWith(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -248,9 +273,13 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                       children: [
                         Text('Giới thiệu', style: AppTextStyles.headlineMedium),
                         const SizedBox(height: 8),
-                        Text(destination.description,
-                            style: AppTextStyles.bodyMedium
-                                .copyWith(color: AppColors.textSecondary, height: 1.6)),
+                        Text(
+                          destination.description,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.textSecondary,
+                            height: 1.6,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -262,10 +291,14 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Dịch vụ lân cận',
-                            style: AppTextStyles.headlineMedium),
-                        Text('Tất cả',
-                            style: AppTextStyles.link.copyWith(fontSize: 13)),
+                        Text(
+                          'Dịch vụ lân cận',
+                          style: AppTextStyles.headlineMedium,
+                        ),
+                        Text(
+                          'Tất cả',
+                          style: AppTextStyles.link.copyWith(fontSize: 13),
+                        ),
                       ],
                     ),
                   ),
@@ -317,9 +350,12 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(destination.rating.toString(),
-                                    style: AppTextStyles.displayLarge
-                                        .copyWith(color: AppColors.primary)),
+                                Text(
+                                  destination.rating.toString(),
+                                  style: AppTextStyles.displayLarge.copyWith(
+                                    color: AppColors.primary,
+                                  ),
+                                ),
                                 RatingWidget(
                                   rating: destination.rating,
                                   size: 18,
@@ -336,27 +372,35 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                               onTap: () {},
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 8),
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.primary,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: Text('Xem tất cả',
-                                    style: AppTextStyles.buttonMedium
-                                        .copyWith(fontSize: 13)),
+                                child: Text(
+                                  'Xem tất cả',
+                                  style: AppTextStyles.buttonMedium.copyWith(
+                                    fontSize: 13,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 16),
-                        ...destination.reviews.map((r) => _ReviewItem(review: r)),
+                        ...destination.reviews.map(
+                          (r) => _ReviewItem(review: r),
+                        ),
                         if (destination.reviews.isEmpty)
                           Container(
                             padding: const EdgeInsets.all(16),
                             child: Text(
                               'Chưa có đánh giá nào.',
-                              style: AppTextStyles.bodyMedium
-                                  .copyWith(color: AppColors.textSecondary),
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                           ),
                       ],
@@ -381,7 +425,11 @@ class _InfoTile extends StatelessWidget {
   final String label;
   final String value;
 
-  const _InfoTile({required this.icon, required this.label, required this.value});
+  const _InfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -398,8 +446,10 @@ class _InfoTile extends StatelessWidget {
           const SizedBox(height: 6),
           Text(label, style: AppTextStyles.labelSmall),
           const SizedBox(height: 2),
-          Text(value,
-              style: AppTextStyles.headlineSmall.copyWith(fontSize: 15)),
+          Text(
+            value,
+            style: AppTextStyles.headlineSmall.copyWith(fontSize: 15),
+          ),
         ],
       ),
     );
@@ -430,7 +480,7 @@ class _ServiceCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 8)
+          BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 8),
         ],
       ),
       child: Column(
@@ -453,28 +503,45 @@ class _ServiceCard extends StatelessWidget {
               color: color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: Text(type,
-                style: AppTextStyles.labelSmall.copyWith(
-                    color: color, fontSize: 9, fontWeight: FontWeight.w700)),
+            child: Text(
+              type,
+              style: AppTextStyles.labelSmall.copyWith(
+                color: color,
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
           const SizedBox(height: 4),
           Row(
             children: [
               const Icon(Icons.star_rounded, color: AppColors.star, size: 12),
               const SizedBox(width: 3),
-              Text(rating.toString(),
-                  style: AppTextStyles.labelMedium
-                      .copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                rating.toString(),
+                style: AppTextStyles.labelMedium.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 2),
-          Text(name,
-              style: AppTextStyles.bodySmall
-                  .copyWith(color: AppColors.textPrimary, fontSize: 12),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
+          Text(
+            name,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textPrimary,
+              fontSize: 12,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 2),
-          Text(price, style: AppTextStyles.price, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(
+            price,
+            style: AppTextStyles.price,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
@@ -499,8 +566,9 @@ class _ReviewItem extends StatelessWidget {
             onBackgroundImageError: (_, __) {},
             child: Text(
               review.userName.isNotEmpty ? review.userName[0] : '?',
-              style: AppTextStyles.labelLarge
-                  .copyWith(color: AppColors.primary),
+              style: AppTextStyles.labelLarge.copyWith(
+                color: AppColors.primary,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -510,8 +578,7 @@ class _ReviewItem extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(review.userName,
-                        style: AppTextStyles.labelLarge),
+                    Text(review.userName, style: AppTextStyles.labelLarge),
                     const Spacer(),
                     RatingWidget(rating: review.rating, size: 14),
                   ],
@@ -522,8 +589,9 @@ class _ReviewItem extends StatelessWidget {
                 Text(
                   '"${review.comment}"',
                   style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textSecondary,
-                      fontStyle: FontStyle.italic),
+                    color: AppColors.textSecondary,
+                    fontStyle: FontStyle.italic,
+                  ),
                 ),
               ],
             ),

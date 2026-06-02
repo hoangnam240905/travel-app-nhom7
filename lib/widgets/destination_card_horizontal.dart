@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 import '../models/destination_model.dart';
+import 'app_image.dart';
 
 /// Small horizontal card dùng trong Home (Gợi ý quanh đây)
 class DestinationCardHorizontal extends StatelessWidget {
@@ -43,28 +44,11 @@ class DestinationCardHorizontal extends StatelessWidget {
                     topLeft: Radius.circular(14),
                     topRight: Radius.circular(14),
                   ),
-                  child: Image.network(
-                    destination.imageUrl,
+                  child: AppImage(
+                    imageUrl: destination.imageUrl,
                     height: 120,
                     width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      height: 120,
-                      color: AppColors.cardBg,
-                      child: const Icon(Icons.image_outlined,
-                          color: AppColors.textHint),
-                    ),
-                    loadingBuilder: (ctx, child, prog) {
-                      if (prog == null) return child;
-                      return Container(
-                        height: 120,
-                        color: AppColors.cardBg,
-                        child: const Center(
-                          child: CircularProgressIndicator(
-                              color: AppColors.primary, strokeWidth: 2),
-                        ),
-                      );
-                    },
+                    placeholderIcon: Icons.image_outlined,
                   ),
                 ),
                 if (badge != null)
@@ -73,7 +57,9 @@ class DestinationCardHorizontal extends StatelessWidget {
                     right: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 3),
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.surface.withOpacity(0.88),
                         borderRadius: BorderRadius.circular(8),
@@ -103,8 +89,11 @@ class DestinationCardHorizontal extends StatelessWidget {
                   const SizedBox(height: 3),
                   Row(
                     children: [
-                      const Icon(Icons.location_on_outlined,
-                          size: 11, color: AppColors.textSecondary),
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 11,
+                        color: AppColors.textSecondary,
+                      ),
                       const SizedBox(width: 2),
                       Expanded(
                         child: Text(

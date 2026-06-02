@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
-import '../../data/mock_destinations.dart';
 import '../../models/destination_model.dart';
+import '../../services/destination_service.dart';
 import '../../widgets/destination_card.dart';
 import '../../widgets/search_bar_widget.dart';
 
@@ -15,41 +16,33 @@ class SearchResultsScreen extends StatefulWidget {
 }
 
 class _SearchResultsScreenState extends State<SearchResultsScreen> {
+  final _destinationService = DestinationService();
   late TextEditingController _controller;
-  late List<DestinationModel> _results;
+  final Set<String> _favoriteIds = {};
+  bool _argsLoaded = false;
   String _query = '';
-  late List<DestinationModel> _allDestinations;
+  String _region = '';
+  String _category = '';
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController();
-    _allDestinations = List.from(mockDestinations);
-    _results = _allDestinations;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_argsLoaded) return;
     final args =
         ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
     if (args != null) {
       _query = args['query'] as String? ?? '';
-      final region = args['region'] as String?;
-      final category = args['category'] as String?;
-
+      _region = args['region'] as String? ?? '';
+      _category = args['category'] as String? ?? '';
       _controller.text = _query;
-
-      if (region != null && region.isNotEmpty) {
-        _results = getDestinationsByRegion(region);
-      } else if (category != null && category.isNotEmpty) {
-        _results = getDestinationsByCategory(category);
-      } else if (_query.isNotEmpty) {
-        _results = searchDestinations(_query);
-      } else {
-        _results = _allDestinations;
-      }
     }
+    _argsLoaded = true;
   }
 
   @override
@@ -61,17 +54,37 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   void _onSearch(String value) {
     setState(() {
       _query = value;
-      _results = value.isEmpty ? _allDestinations : searchDestinations(value);
+      _region = '';
+      _category = '';
     });
   }
 
   void _toggleFavorite(DestinationModel dest) {
     setState(() {
-      final idx = _results.indexWhere((d) => d.id == dest.id);
-      if (idx != -1) {
-        _results[idx] = dest.copyWith(isFavorite: !dest.isFavorite);
+      if (_favoriteIds.contains(dest.id)) {
+        _favoriteIds.remove(dest.id);
+      } else {
+        _favoriteIds.add(dest.id);
       }
     });
+  }
+
+  List<DestinationModel> _filterDestinations(
+    List<DestinationModel> destinations,
+  ) {
+    final keyword = _query.trim().toLowerCase();
+    return destinations.where((destination) {
+      final matchesRegion = _region.isEmpty || destination.region == _region;
+      final matchesCategory =
+          _category.isEmpty || destination.category == _category;
+      final matchesKeyword =
+          keyword.isEmpty ||
+          destination.name.toLowerCase().contains(keyword) ||
+          destination.province.toLowerCase().contains(keyword) ||
+          destination.region.toLowerCase().contains(keyword) ||
+          destination.category.toLowerCase().contains(keyword);
+      return matchesRegion && matchesCategory && matchesKeyword;
+    }).toList();
   }
 
   @override
@@ -81,7 +94,6 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Header
             Container(
               color: AppColors.surface,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -95,20 +107,26 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                         child: CircleAvatar(
                           radius: 18,
                           backgroundColor: AppColors.primarySurface,
-                          child: const Icon(Icons.person_rounded,
-                              color: AppColors.primary, size: 20),
+                          child: const Icon(
+                            Icons.person_rounded,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           'Xin chào, Hiếu',
-                          style: AppTextStyles.headlineSmall
-                              .copyWith(color: AppColors.primary),
+                          style: AppTextStyles.headlineSmall.copyWith(
+                            color: AppColors.primary,
+                          ),
                         ),
                       ),
-                      const Icon(Icons.notifications_outlined,
-                          color: AppColors.textPrimary),
+                      const Icon(
+                        Icons.notifications_outlined,
+                        color: AppColors.textPrimary,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -120,54 +138,93 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 ],
               ),
             ),
-
-            // Result count
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-              child: RichText(
-                text: TextSpan(
-                  style: AppTextStyles.bodyMedium,
-                  children: [
-                    const TextSpan(text: 'Tìm thấy '),
-                    TextSpan(
-                      text: '${_results.length} địa điểm',
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (_query.isNotEmpty)
-                      TextSpan(
-                        text: ' tại $_query',
-                        style: const TextStyle(color: AppColors.textSecondary),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Results list
             Expanded(
-              child: _results.isEmpty
-                  ? _EmptyState(query: _query)
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      itemCount: _results.length + 1, // +1 for tip banner
-                      itemBuilder: (ctx, i) {
-                        if (i == _results.length) {
-                          return _TipBanner();
-                        }
-                        return DestinationCard(
-                          destination: _results[i],
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.destinationDetail,
-                            arguments: _results[i],
+              child: StreamBuilder<List<DestinationModel>>(
+                stream: _destinationService.getPublishedDestinations(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting &&
+                      !snapshot.hasData) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    );
+                  }
+
+                  if (snapshot.hasError) {
+                    return const Center(
+                      child: Text('Không tải được danh sách địa danh'),
+                    );
+                  }
+
+                  final results = _filterDestinations(
+                    snapshot.data ?? const <DestinationModel>[],
+                  );
+
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                        child: RichText(
+                          text: TextSpan(
+                            style: AppTextStyles.bodyMedium,
+                            children: [
+                              const TextSpan(text: 'Tìm thấy '),
+                              TextSpan(
+                                text: '${results.length} địa điểm',
+                                style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (_query.isNotEmpty)
+                                TextSpan(
+                                  text: ' tại $_query',
+                                  style: const TextStyle(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                            ],
                           ),
-                          onFavoriteTap: () => _toggleFavorite(_results[i]),
-                        );
-                      },
-                    ),
+                        ),
+                      ),
+                      Expanded(
+                        child: results.isEmpty
+                            ? _EmptyState(query: _query)
+                            : ListView.builder(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  8,
+                                  16,
+                                  16,
+                                ),
+                                itemCount: results.length + 1,
+                                itemBuilder: (ctx, i) {
+                                  if (i == results.length) {
+                                    return _TipBanner();
+                                  }
+                                  final destination = results[i];
+                                  final visibleDestination =
+                                      _favoriteIds.contains(destination.id)
+                                      ? destination.copyWith(isFavorite: true)
+                                      : destination.copyWith(isFavorite: false);
+                                  return DestinationCard(
+                                    destination: visibleDestination,
+                                    onTap: () => Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.destinationDetail,
+                                      arguments: destination,
+                                    ),
+                                    onFavoriteTap: () =>
+                                        _toggleFavorite(destination),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ],
         ),
@@ -186,15 +243,24 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.search_off_rounded,
-              size: 64, color: AppColors.textHint),
+          const Icon(
+            Icons.search_off_rounded,
+            size: 64,
+            color: AppColors.textHint,
+          ),
           const SizedBox(height: 16),
-          Text('Không tìm thấy kết quả cho "$query"',
-              style: AppTextStyles.headlineSmall, textAlign: TextAlign.center),
+          Text(
+            'Không tìm thấy kết quả cho "$query"',
+            style: AppTextStyles.headlineSmall,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 8),
-          Text('Thử tìm kiếm với từ khóa khác',
-              style: AppTextStyles.bodyMedium
-                  .copyWith(color: AppColors.textSecondary)),
+          Text(
+            'Thử tìm kiếm với từ khóa khác',
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
         ],
       ),
     );
@@ -213,15 +279,21 @@ class _TipBanner extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(Icons.tips_and_updates_rounded,
-              color: AppColors.primary, size: 28),
+          const Icon(
+            Icons.tips_and_updates_rounded,
+            color: AppColors.primary,
+            size: 28,
+          ),
           const SizedBox(height: 10),
-          Text('Gợi ý du lịch địa điểm này',
-              style: AppTextStyles.headlineSmall
-                  .copyWith(color: AppColors.primary)),
+          Text(
+            'Gợi ý du lịch địa điểm này',
+            style: AppTextStyles.headlineSmall.copyWith(
+              color: AppColors.primary,
+            ),
+          ),
           const SizedBox(height: 6),
           Text(
-            'Hãy ghé thăm Cầu Rồng vào 9h tối thứ 7 hoặc Chủ Nhật để xem rồng phun lửa và nước cực kỳ ấn tượng!',
+            'Hãy xem thời tiết và lịch trình di chuyển trước khi khởi hành.',
             textAlign: TextAlign.center,
             style: AppTextStyles.bodySmall,
           ),

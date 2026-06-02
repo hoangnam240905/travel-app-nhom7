@@ -42,15 +42,23 @@ class DestinationService {
   }
 
   Future<void> createDestination(DestinationModel destination) async {
+    await createDestinationAndReturnId(destination);
+  }
+
+  Future<String> createDestinationAndReturnId(
+    DestinationModel destination,
+  ) async {
     final data = destination.toFirestore();
     data['createdAt'] = FieldValue.serverTimestamp();
     data['updatedAt'] = FieldValue.serverTimestamp();
 
     if (destination.id.isEmpty) {
-      await _collection.add(data);
-    } else {
-      await _collection.doc(destination.id).set(data);
+      final doc = await _collection.add(data);
+      return doc.id;
     }
+
+    await _collection.doc(destination.id).set(data);
+    return destination.id;
   }
 
   Future<void> updateDestination(String id, Map<String, dynamic> data) {

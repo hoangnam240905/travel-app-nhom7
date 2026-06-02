@@ -6,6 +6,8 @@ import '../../models/destination_model.dart';
 import '../../services/destination_service.dart';
 import '../../widgets/admin_action_button.dart';
 import '../../widgets/admin_form_text_field.dart';
+import '../../widgets/app_image.dart';
+import '../../widgets/category_dropdown_field.dart';
 
 class AdminAddDestinationScreen extends StatefulWidget {
   const AdminAddDestinationScreen({super.key});
@@ -22,13 +24,13 @@ class _AdminAddDestinationScreenState extends State<AdminAddDestinationScreen> {
   final _locationCtrl = TextEditingController();
   final _provinceCtrl = TextEditingController();
   final _regionCtrl = TextEditingController();
-  final _categoryCtrl = TextEditingController();
   final _imageUrlCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _distCtrl = TextEditingController();
   final _timeCtrl = TextEditingController();
   final _transCtrl = TextEditingController();
   final _costCtrl = TextEditingController();
+  String? _selectedCategory;
   bool _isSaving = false;
 
   @override
@@ -37,7 +39,6 @@ class _AdminAddDestinationScreenState extends State<AdminAddDestinationScreen> {
     _locationCtrl.dispose();
     _provinceCtrl.dispose();
     _regionCtrl.dispose();
-    _categoryCtrl.dispose();
     _imageUrlCtrl.dispose();
     _descCtrl.dispose();
     _distCtrl.dispose();
@@ -58,7 +59,7 @@ class _AdminAddDestinationScreenState extends State<AdminAddDestinationScreen> {
         location: _locationCtrl.text.trim(),
         province: _provinceCtrl.text.trim(),
         region: _regionCtrl.text.trim(),
-        category: _categoryCtrl.text.trim(),
+        category: _selectedCategory ?? '',
         imageUrl: _imageUrlCtrl.text.trim(),
         rating: 0,
         reviewCount: 0,
@@ -70,7 +71,7 @@ class _AdminAddDestinationScreenState extends State<AdminAddDestinationScreen> {
         status: 'published',
       );
 
-      await _destinationService.createDestination(destination);
+      await _destinationService.createDestinationAndReturnId(destination);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Thêm địa danh thành công!')),
@@ -89,6 +90,12 @@ class _AdminAddDestinationScreenState extends State<AdminAddDestinationScreen> {
   String? _requiredValidator(String? value) {
     return value == null || value.trim().isEmpty
         ? 'Vui lòng nhập thông tin'
+        : null;
+  }
+
+  String? _categoryValidator(String? value) {
+    return value == null || value.trim().isEmpty
+        ? 'Vui lòng chọn danh mục'
         : null;
   }
 
@@ -124,23 +131,13 @@ class _AdminAddDestinationScreenState extends State<AdminAddDestinationScreen> {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.border),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.add_photo_alternate_rounded,
-                      size: 48,
-                      color: AppColors.textHint,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Nhập URL ảnh bên dưới',
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+                clipBehavior: Clip.antiAlias,
+                child: AppImage(imageUrl: _imageUrlCtrl.text.trim()),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Hiện tại app dùng imageUrl miễn phí. Firebase Storage sẽ được tích hợp sau khi project nâng cấp Blaze.',
+                style: AppTextStyles.bodySmall,
               ),
               const SizedBox(height: 24),
 
@@ -181,18 +178,20 @@ class _AdminAddDestinationScreenState extends State<AdminAddDestinationScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: AdminFormTextField(
-                      label: 'Danh mục',
-                      hint: 'VD: Biển đảo',
-                      controller: _categoryCtrl,
+                    child: CategoryDropdownField(
+                      value: _selectedCategory,
+                      onChanged: (value) =>
+                          setState(() => _selectedCategory = value),
+                      validator: _categoryValidator,
                     ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: AdminFormTextField(
-                      label: 'Image URL',
-                      hint: 'https://...',
+                      label: 'Image URL / Đường dẫn ảnh',
+                      hint: 'Dán link https://... hoặc assets/images/...',
                       controller: _imageUrlCtrl,
+                      onChanged: (_) => setState(() {}),
                     ),
                   ),
                 ],

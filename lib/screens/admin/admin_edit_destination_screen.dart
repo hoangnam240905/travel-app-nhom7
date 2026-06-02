@@ -6,6 +6,8 @@ import '../../models/destination_model.dart';
 import '../../services/destination_service.dart';
 import '../../widgets/admin_action_button.dart';
 import '../../widgets/admin_form_text_field.dart';
+import '../../widgets/app_image.dart';
+import '../../widgets/category_dropdown_field.dart';
 
 class AdminEditDestinationScreen extends StatefulWidget {
   const AdminEditDestinationScreen({super.key});
@@ -23,7 +25,6 @@ class _AdminEditDestinationScreenState
   late TextEditingController _locCtrl;
   late TextEditingController _provinceCtrl;
   late TextEditingController _regionCtrl;
-  late TextEditingController _categoryCtrl;
   late TextEditingController _imageUrlCtrl;
   late TextEditingController _descCtrl;
   late TextEditingController _distCtrl;
@@ -34,6 +35,7 @@ class _AdminEditDestinationScreenState
   bool _initialized = false;
   bool _isSaving = false;
   bool _isHiding = false;
+  String? _selectedCategory;
   DestinationModel? _destination;
 
   @override
@@ -47,7 +49,9 @@ class _AdminEditDestinationScreenState
       _locCtrl = TextEditingController(text: dest?.location ?? '');
       _provinceCtrl = TextEditingController(text: dest?.province ?? '');
       _regionCtrl = TextEditingController(text: dest?.region ?? '');
-      _categoryCtrl = TextEditingController(text: dest?.category ?? '');
+      _selectedCategory = dest?.category.trim().isEmpty ?? true
+          ? null
+          : dest?.category.trim();
       _imageUrlCtrl = TextEditingController(text: dest?.imageUrl ?? '');
       _descCtrl = TextEditingController(text: dest?.description ?? '');
       _distCtrl = TextEditingController(text: dest?.distance ?? '');
@@ -64,7 +68,6 @@ class _AdminEditDestinationScreenState
     _locCtrl.dispose();
     _provinceCtrl.dispose();
     _regionCtrl.dispose();
-    _categoryCtrl.dispose();
     _imageUrlCtrl.dispose();
     _descCtrl.dispose();
     _distCtrl.dispose();
@@ -85,7 +88,7 @@ class _AdminEditDestinationScreenState
         'location': _locCtrl.text.trim(),
         'province': _provinceCtrl.text.trim(),
         'region': _regionCtrl.text.trim(),
-        'category': _categoryCtrl.text.trim(),
+        'category': _selectedCategory ?? '',
         'imageUrl': _imageUrlCtrl.text.trim(),
         'description': _descCtrl.text.trim(),
         'distance': _distCtrl.text.trim(),
@@ -137,6 +140,12 @@ class _AdminEditDestinationScreenState
         : null;
   }
 
+  String? _categoryValidator(String? value) {
+    return value == null || value.trim().isEmpty
+        ? 'Vui lòng chọn danh mục'
+        : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_destination == null) {
@@ -174,42 +183,14 @@ class _AdminEditDestinationScreenState
                   color: AppColors.cardBg,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.border),
-                  image: _imageUrlCtrl.text.trim().isNotEmpty
-                      ? DecorationImage(
-                          image: NetworkImage(_imageUrlCtrl.text.trim()),
-                          fit: BoxFit.cover,
-                        )
-                      : null,
                 ),
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface.withValues(alpha: 0.8),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.edit_rounded,
-                          size: 16,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Đổi URL ảnh bên dưới',
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                clipBehavior: Clip.antiAlias,
+                child: AppImage(imageUrl: _imageUrlCtrl.text.trim()),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Hiện tại app dùng imageUrl miễn phí. Firebase Storage sẽ được tích hợp sau khi project nâng cấp Blaze.',
+                style: AppTextStyles.bodySmall,
               ),
               const SizedBox(height: 24),
 
@@ -250,18 +231,21 @@ class _AdminEditDestinationScreenState
               Row(
                 children: [
                   Expanded(
-                    child: AdminFormTextField(
-                      label: 'Danh mục',
-                      hint: 'VD: Biển đảo',
-                      controller: _categoryCtrl,
+                    child: CategoryDropdownField(
+                      value: _selectedCategory,
+                      includeValue: _destination?.category,
+                      onChanged: (value) =>
+                          setState(() => _selectedCategory = value),
+                      validator: _categoryValidator,
                     ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: AdminFormTextField(
-                      label: 'Image URL',
-                      hint: 'https://...',
+                      label: 'Image URL / Đường dẫn ảnh',
+                      hint: 'Dán link https://... hoặc assets/images/...',
                       controller: _imageUrlCtrl,
+                      onChanged: (_) => setState(() {}),
                     ),
                   ),
                 ],
