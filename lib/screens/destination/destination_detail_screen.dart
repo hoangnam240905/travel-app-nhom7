@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../constants/app_routes.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/destination_model.dart';
+import '../../models/review_model.dart' as app_review;
+import '../../services/auth_service.dart';
+import '../../services/report_service.dart';
+import '../../services/review_service.dart';
 import '../../widgets/app_image.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/rating_widget.dart';
@@ -15,6 +20,9 @@ class DestinationDetailScreen extends StatefulWidget {
 }
 
 class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
+  final _reviewService = ReviewService();
+  final _reportService = ReportService();
+  final _authService = AuthService();
   bool _isFavorite = false;
 
   @override
@@ -369,7 +377,11 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                             ),
                             const Spacer(),
                             GestureDetector(
-                              onTap: () {},
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.reviewList,
+                                arguments: destination,
+                              ),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -390,10 +402,66 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        ...destination.reviews.map(
-                          (r) => _ReviewItem(review: r),
+                        AppButton(
+                          label: 'Viết đánh giá',
+                          onPressed: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.writeReview,
+                            arguments: destination,
+                          ),
                         ),
-                        if (destination.reviews.isEmpty)
+                        const SizedBox(height: 16),
+                        StreamBuilder<List<app_review.ReviewModel>>(
+                          stream: _reviewService.getReviewsByDestinationId(
+                            destination.id,
+                          ),
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                    ConnectionState.waiting &&
+                                !snapshot.hasData) {
+                              return const Padding(
+                                padding: EdgeInsets.all(16),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              );
+                            }
+                            if (snapshot.hasError) {
+                              return const Padding(
+                                padding: EdgeInsets.all(16),
+                                child: Text('Không tải được đánh giá'),
+                              );
+                            }
+                            final reviews =
+                                snapshot.data ??
+                                const <app_review.ReviewModel>[];
+                            if (reviews.isEmpty) {
+                              return Container(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  'Chưa có đánh giá nào.',
+                                  style: AppTextStyles.bodyMedium.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              );
+                            }
+                            return Column(
+                              children: reviews
+                                  .take(3)
+                                  .map(
+                                    (review) => _ReviewItem(
+                                      review: review,
+                                      onReport: () => _showReportDialog(review),
+                                    ),
+                                  )
+                                  .toList(),
+                            );
+                          },
+                        ),
+                        if (_showLegacyEmptyState(destination))
                           Container(
                             padding: const EdgeInsets.all(16),
                             child: Text(
@@ -416,8 +484,72 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
     );
   }
 
+  Future<void> _showReportDialog(app_review.ReviewModel review) async {
+    final reasonCtrl = TextEditingController(text: 'Nội dung không phù hợp');
+    final descCtrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Báo cáo đánh giá'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: reasonCtrl,
+              decoration: const InputDecoration(labelText: 'Lý do'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: descCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Mô tả thêm',
+                border: OutlineInputBorder(),
+              ),
+              maxLines: 3,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Gửi báo cáo'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      final user = await _authService.getCurrentAppUser();
+      if (user == null) throw Exception('Vui lòng đăng nhập');
+      await _reportService.reportReview(
+        review: review,
+        reporter: user,
+        reason: reasonCtrl.text,
+        description: descCtrl.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đã gửi báo cáo')));
+    } catch (e) {
+      if (!mounted) return;
+      final message = e.toString().replaceFirst('Exception: ', '');
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   String _fmt(int count) =>
       count >= 1000 ? '${(count / 1000).toStringAsFixed(1)}k' : '$count';
+
+  bool _showLegacyEmptyState(DestinationModel destination) => false;
 }
 
 class _InfoTile extends StatelessWidget {
@@ -549,8 +681,9 @@ class _ServiceCard extends StatelessWidget {
 }
 
 class _ReviewItem extends StatelessWidget {
-  final ReviewModel review;
-  const _ReviewItem({required this.review});
+  final app_review.ReviewModel review;
+  final VoidCallback onReport;
+  const _ReviewItem({required this.review, required this.onReport});
 
   @override
   Widget build(BuildContext context) {
@@ -561,9 +694,13 @@ class _ReviewItem extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 22,
-            backgroundImage: NetworkImage(review.avatarUrl),
+            backgroundImage: review.avatarUrl.isNotEmpty
+                ? NetworkImage(review.avatarUrl)
+                : null,
             backgroundColor: AppColors.primarySurface,
-            onBackgroundImageError: (_, __) {},
+            onBackgroundImageError: review.avatarUrl.isNotEmpty
+                ? (exception, stackTrace) {}
+                : null,
             child: Text(
               review.userName.isNotEmpty ? review.userName[0] : '?',
               style: AppTextStyles.labelLarge.copyWith(
@@ -591,6 +728,31 @@ class _ReviewItem extends StatelessWidget {
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.textSecondary,
                     fontStyle: FontStyle.italic,
+                  ),
+                ),
+                if (review.reply.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySurface,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'Phản hồi: ${review.reply}',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: onReport,
+                    icon: const Icon(Icons.flag_outlined, size: 16),
+                    label: const Text('Báo cáo'),
                   ),
                 ),
               ],

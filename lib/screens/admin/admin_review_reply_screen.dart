@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
-//import '../../models/destination_model.dart';
-import '../../widgets/review_management_item.dart';
 import '../../models/review_model.dart';
+import '../../services/auth_service.dart';
+import '../../services/review_service.dart';
+import '../../widgets/review_management_item.dart';
 
 class AdminReviewReplyScreen extends StatefulWidget {
   const AdminReviewReplyScreen({super.key});
@@ -13,34 +15,15 @@ class AdminReviewReplyScreen extends StatefulWidget {
 }
 
 class _AdminReviewReplyScreenState extends State<AdminReviewReplyScreen> {
-  // Using dummy reviews for demo
-  final List<ReviewModel> _reviews = [
-    const ReviewModel(
-      id: 'rev1',
-      userId: 'u1',
-      userName: 'Nguyễn Văn A',
-      avatarUrl: '',
-      rating: 2.0,
-      comment: 'Dịch vụ quá tệ, không giống mô tả.',
-      timeAgo: '2 giờ trước',
-    ),
-    const ReviewModel(
-      id: 'rev2',
-      userId: 'u2',
-      userName: 'Trần Thị B',
-      avatarUrl: '',
-      rating: 5.0,
-      comment: 'Rất tuyệt vời, sẽ quay lại!',
-      timeAgo: '1 ngày trước',
-    ),
-  ];
+  final _reviewService = ReviewService();
+  final _authService = AuthService();
 
-  void _onDelete(ReviewModel review) {
+  void _onHide(ReviewModel review) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xác nhận xóa'),
-        content: const Text('Bạn có chắc chắn muốn xóa đánh giá này không?'),
+        title: const Text('Ẩn đánh giá'),
+        content: const Text('Bạn có chắc chắn muốn ẩn đánh giá này không?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -48,14 +31,18 @@ class _AdminReviewReplyScreenState extends State<AdminReviewReplyScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () {
-              setState(() => _reviews.removeWhere((r) => r.id == review.id));
+            onPressed: () async {
+              await _reviewService.hideReview(
+                review.id,
+                _authService.currentFirebaseUser?.uid ?? '',
+              );
+              if (!mounted) return;
               Navigator.pop(ctx);
               ScaffoldMessenger.of(
                 context,
-              ).showSnackBar(const SnackBar(content: Text('Đã xóa đánh giá')));
+              ).showSnackBar(const SnackBar(content: Text('Đã ẩn đánh giá')));
             },
-            child: const Text('Xóa', style: TextStyle(color: Colors.white)),
+            child: const Text('Ẩn', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -63,11 +50,13 @@ class _AdminReviewReplyScreenState extends State<AdminReviewReplyScreen> {
   }
 
   void _onReply(ReviewModel review) {
+    final replyCtrl = TextEditingController(text: review.reply);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Phản hồi đánh giá'),
         content: TextField(
+          controller: replyCtrl,
           decoration: InputDecoration(
             hintText: 'Nhập nội dung phản hồi...',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -81,7 +70,13 @@ class _AdminReviewReplyScreenState extends State<AdminReviewReplyScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () {
+            onPressed: () async {
+              await _reviewService.replyReviewAsAdmin(
+                review.id,
+                replyCtrl.text,
+                _authService.currentFirebaseUser?.uid ?? '',
+              );
+              if (!mounted) return;
               Navigator.pop(ctx);
               ScaffoldMessenger.of(
                 context,
@@ -111,20 +106,36 @@ class _AdminReviewReplyScreenState extends State<AdminReviewReplyScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: _reviews.isEmpty
-          ? const Center(child: Text('Không có đánh giá nào'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _reviews.length,
-              itemBuilder: (ctx, i) {
-                final rev = _reviews[i];
-                return ReviewManagementItem(
-                  review: rev,
-                  onDelete: () => _onDelete(rev),
-                  onReply: () => _onReply(rev),
-                );
-              },
-            ),
+      body: StreamBuilder<List<ReviewModel>>(
+        stream: _reviewService.getManageableReviews(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            );
+          }
+          if (snapshot.hasError) {
+            return const Center(child: Text('Không tải được đánh giá'));
+          }
+          final reviews = snapshot.data ?? const <ReviewModel>[];
+          if (reviews.isEmpty) {
+            return const Center(child: Text('Không có đánh giá nào'));
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: reviews.length,
+            itemBuilder: (ctx, i) {
+              final review = reviews[i];
+              return ReviewManagementItem(
+                review: review,
+                onDelete: () => _onHide(review),
+                onReply: () => _onReply(review),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

@@ -19,6 +19,8 @@ class AppRoutes {
 
   // Destination
   static const String destinationDetail = '/destination-detail';
+  static const String writeReview = '/write-review';
+  static const String reviewList = '/review-list';
   static const String favorites = '/favorites';
 
   // Profile tab

@@ -38,7 +38,9 @@ class ReviewManagementItem extends StatelessWidget {
                 backgroundImage: review.avatarUrl.isNotEmpty
                     ? NetworkImage(review.avatarUrl)
                     : null,
-                onBackgroundImageError: (_, __) {},
+                onBackgroundImageError: review.avatarUrl.isNotEmpty
+                    ? (exception, stackTrace) {}
+                    : null,
                 child: review.avatarUrl.isEmpty
                     ? Text(
                         review.userName.isNotEmpty ? review.userName[0] : '?',

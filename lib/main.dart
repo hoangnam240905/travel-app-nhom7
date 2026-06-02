@@ -14,6 +14,8 @@ import 'screens/main_shell.dart';
 import 'screens/home/search_screen.dart';
 import 'screens/home/search_results_screen.dart';
 import 'screens/destination/destination_detail_screen.dart';
+import 'screens/destination/review_list_screen.dart';
+import 'screens/destination/write_review_screen.dart';
 import 'screens/destination/favorites_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
 import 'screens/profile/profile_screen.dart';
@@ -66,6 +68,8 @@ class MyApp extends StatelessWidget {
         AppRoutes.searchResults: (context) => const SearchResultsScreen(),
         AppRoutes.destinationDetail: (context) =>
             const DestinationDetailScreen(),
+        AppRoutes.writeReview: (context) => const WriteReviewScreen(),
+        AppRoutes.reviewList: (context) => const ReviewListScreen(),
         AppRoutes.favorites: (context) => const FavoritesScreen(),
         AppRoutes.profile: (context) => const ProfileScreen(),
         AppRoutes.editProfile: (context) => const EditProfileScreen(),

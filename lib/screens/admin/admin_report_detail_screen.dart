@@ -1,19 +1,79 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/report_model.dart';
+import '../../services/auth_service.dart';
+import '../../services/report_service.dart';
 import '../../widgets/admin_action_button.dart';
-import 'package:intl/intl.dart';
 
-class AdminReportDetailScreen extends StatelessWidget {
+class AdminReportDetailScreen extends StatefulWidget {
   const AdminReportDetailScreen({super.key});
+
+  @override
+  State<AdminReportDetailScreen> createState() =>
+      _AdminReportDetailScreenState();
+}
+
+class _AdminReportDetailScreenState extends State<AdminReportDetailScreen> {
+  final _reportService = ReportService();
+  final _authService = AuthService();
+  bool _isResolving = false;
+  bool _isDismissing = false;
+
+  Future<void> _resolve(ReportModel report) async {
+    setState(() => _isResolving = true);
+    try {
+      await _reportService.resolveReport(
+        report: report,
+        handledBy: _authService.currentFirebaseUser?.uid ?? '',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đã ẩn review vi phạm')));
+      Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Không thể xử lý báo cáo')));
+    } finally {
+      if (mounted) setState(() => _isResolving = false);
+    }
+  }
+
+  Future<void> _dismiss(ReportModel report) async {
+    setState(() => _isDismissing = true);
+    try {
+      await _reportService.dismissReport(
+        report: report,
+        handledBy: _authService.currentFirebaseUser?.uid ?? '',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đã bỏ qua báo cáo')));
+      Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Không thể bỏ qua báo cáo')));
+    } finally {
+      if (mounted) setState(() => _isDismissing = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final report = ModalRoute.of(context)?.settings.arguments as ReportModel?;
 
     if (report == null) {
-      return const Scaffold(body: Center(child: Text('Không tìm thấy báo cáo')));
+      return const Scaffold(
+        body: Center(child: Text('Không tìm thấy báo cáo')),
+      );
     }
 
     return Scaffold(
@@ -24,7 +84,10 @@ class AdminReportDetailScreen extends StatelessWidget {
         title: Text('Chi tiết báo cáo', style: AppTextStyles.appBarTitle),
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textPrimary,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -46,19 +109,24 @@ class AdminReportDetailScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Mã BC: ${report.id}', style: AppTextStyles.labelLarge),
-                      Text(DateFormat('dd/MM/yyyy HH:mm').format(report.createdAt),
-                          style: AppTextStyles.caption),
+                      Text(
+                        'Mã BC: ${report.id}',
+                        style: AppTextStyles.labelLarge,
+                      ),
+                      Text(
+                        DateFormat('dd/MM/yyyy HH:mm').format(report.createdAt),
+                        style: AppTextStyles.caption,
+                      ),
                     ],
                   ),
                   const Divider(height: 32),
-                  _buildDetailRow('Người gửi:', report.userName),
+                  _DetailRow(label: 'Người gửi:', value: report.reporterName),
                   const SizedBox(height: 12),
-                  _buildDetailRow('Lý do:', report.reason),
+                  _DetailRow(label: 'Lý do:', value: report.reason),
                   const SizedBox(height: 12),
-                  _buildDetailRow('Đối tượng:', report.targetType == 'review' ? 'Đánh giá' : 'Địa điểm'),
+                  _DetailRow(label: 'Địa danh:', value: report.destinationName),
                   const SizedBox(height: 12),
-                  _buildDetailRow('Trạng thái:', report.status),
+                  _DetailRow(label: 'Trạng thái:', value: report.status),
                   const Divider(height: 32),
                   Text('Nội dung chi tiết:', style: AppTextStyles.labelLarge),
                   const SizedBox(height: 8),
@@ -67,7 +135,7 @@ class AdminReportDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Text('Nội dung bị báo cáo', style: AppTextStyles.headlineMedium),
+            Text('Đối tượng bị báo cáo', style: AppTextStyles.headlineMedium),
             const SizedBox(height: 12),
             Container(
               width: double.infinity,
@@ -78,49 +146,64 @@ class AdminReportDetailScreen extends StatelessWidget {
                 border: Border.all(color: AppColors.border),
               ),
               child: Text(
-                'Đây là nội dung mô phỏng của đối tượng bị báo cáo (Review hoặc Địa điểm)...',
-                style: AppTextStyles.bodyMedium.copyWith(fontStyle: FontStyle.italic, color: AppColors.textSecondary),
+                'Review ID: ${report.reviewId}\nDestination ID: ${report.destinationId}',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
             const SizedBox(height: 40),
             if (report.status == 'pending') ...[
               AdminActionButton(
-                label: 'Ẩn/Xóa nội dung vi phạm',
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Đã xử lý vi phạm')),
-                  );
-                  Navigator.pop(context);
-                },
+                label: 'Ẩn review vi phạm',
+                isLoading: _isResolving,
+                onPressed: () => _resolve(report),
               ),
               const SizedBox(height: 12),
               AdminActionButton(
                 label: 'Bỏ qua báo cáo',
                 isPrimary: false,
                 isDanger: true,
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Đã bỏ qua báo cáo')),
-                  );
-                  Navigator.pop(context);
-                },
+                isLoading: _isDismissing,
+                onPressed: () => _dismiss(report),
               ),
-            ] else ...[
+            ] else
               Center(
-                child: Text('Báo cáo này đã được xử lý', style: AppTextStyles.labelLarge.copyWith(color: AppColors.textHint)),
+                child: Text(
+                  'Báo cáo này đã được xử lý',
+                  style: AppTextStyles.labelLarge.copyWith(
+                    color: AppColors.textHint,
+                  ),
+                ),
               ),
-            ]
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildDetailRow(String label, String value) {
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(width: 100, child: Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary))),
+        SizedBox(
+          width: 100,
+          child: Text(
+            label,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
         Expanded(child: Text(value, style: AppTextStyles.headlineMedium)),
       ],
     );
