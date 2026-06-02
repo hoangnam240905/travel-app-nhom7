@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
-import '../../data/mock_destinations.dart';
 import '../../models/destination_model.dart';
+import '../../services/destination_service.dart';
 import '../../widgets/destination_management_card.dart';
 
 class AdminDestinationListScreen extends StatefulWidget {
@@ -16,13 +16,7 @@ class AdminDestinationListScreen extends StatefulWidget {
 
 class _AdminDestinationListScreenState
     extends State<AdminDestinationListScreen> {
-  late List<DestinationModel> _destinations;
-
-  @override
-  void initState() {
-    super.initState();
-    _destinations = List.from(mockDestinations);
-  }
+  final _destinationService = DestinationService();
 
   void _onDelete(DestinationModel dest) {
     showDialog(
@@ -39,14 +33,23 @@ class _AdminDestinationListScreenState
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () {
-              setState(() {
-                _destinations.removeWhere((d) => d.id == dest.id);
-              });
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('Đã xóa địa danh')));
+            onPressed: () async {
+              final dialogNavigator = Navigator.of(ctx);
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await _destinationService.softDeleteDestination(dest.id);
+                if (!mounted) return;
+                dialogNavigator.pop();
+                messenger.showSnackBar(
+                  const SnackBar(content: Text('Đã xóa địa danh')),
+                );
+              } catch (_) {
+                if (!mounted) return;
+                dialogNavigator.pop();
+                messenger.showSnackBar(
+                  const SnackBar(content: Text('Không thể xóa địa danh')),
+                );
+              }
             },
             child: const Text('Xóa', style: TextStyle(color: Colors.white)),
           ),
@@ -72,19 +75,42 @@ class _AdminDestinationListScreenState
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _destinations.length,
-        itemBuilder: (ctx, i) {
-          final dest = _destinations[i];
-          return DestinationManagementCard(
-            destination: dest,
-            onEdit: () => Navigator.pushNamed(
-              context,
-              AppRoutes.adminEditDestination,
-              arguments: dest,
-            ),
-            onDelete: () => _onDelete(dest),
+      body: StreamBuilder<List<DestinationModel>>(
+        stream: _destinationService.getManageableDestinations(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text('Không tải được danh sách địa danh'),
+            );
+          }
+
+          final destinations = snapshot.data ?? const <DestinationModel>[];
+          if (destinations.isEmpty) {
+            return const Center(child: Text('Chưa có địa danh nào'));
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: destinations.length,
+            itemBuilder: (ctx, i) {
+              final dest = destinations[i];
+              return DestinationManagementCard(
+                destination: dest,
+                onEdit: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.adminEditDestination,
+                  arguments: dest,
+                ),
+                onDelete: () => _onDelete(dest),
+              );
+            },
           );
         },
       ),

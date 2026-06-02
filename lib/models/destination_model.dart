@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class DestinationModel {
   final String id;
   final String name;
@@ -15,6 +17,10 @@ class DestinationModel {
   final String estimatedCost; // e.g. '500k - 1tr'
   final bool isFavorite;
   final List<String> galleryImages;
+  final double latitude;
+  final double longitude;
+  final String status; // 'published', 'hidden', 'deleted'
+  final List<String> tags;
   final List<ReviewModel> reviews;
 
   const DestinationModel({
@@ -34,10 +40,91 @@ class DestinationModel {
     this.estimatedCost = '',
     this.isFavorite = false,
     this.galleryImages = const [],
+    this.latitude = 0,
+    this.longitude = 0,
+    this.status = 'published',
+    this.tags = const [],
     this.reviews = const [],
   });
 
-  DestinationModel copyWith({bool? isFavorite}) {
+  factory DestinationModel.fromFirestore(DocumentSnapshot doc) {
+    final rawData = doc.data();
+    final data = rawData is Map<String, dynamic>
+        ? rawData
+        : <String, dynamic>{};
+
+    return DestinationModel(
+      id: doc.id,
+      name: _stringFrom(data['name']),
+      location: _stringFrom(data['location']),
+      province: _stringFrom(data['province']),
+      region: _stringFrom(data['region']),
+      category: _stringFrom(data['category']),
+      imageUrl: _stringFrom(data['imageUrl']),
+      rating: _doubleFrom(data['rating']),
+      reviewCount: _intFrom(data['reviewCount']),
+      description: _stringFrom(data['description']),
+      distance: _stringFrom(data['distance']),
+      transport: _stringFrom(data['transport']),
+      duration: _stringFrom(data['duration']),
+      estimatedCost: _stringFrom(data['estimatedCost']),
+      isFavorite: data['isFavorite'] == true,
+      galleryImages: _stringListFrom(data['galleryImages']),
+      latitude: _doubleFrom(data['latitude']),
+      longitude: _doubleFrom(data['longitude']),
+      status: _stringFrom(data['status'], fallback: 'published'),
+      tags: _stringListFrom(data['tags']),
+    );
+  }
+
+  Map<String, dynamic> toFirestore() {
+    return {
+      'name': name,
+      'location': location,
+      'province': province,
+      'region': region,
+      'category': category,
+      'imageUrl': imageUrl,
+      'rating': rating,
+      'reviewCount': reviewCount,
+      'description': description,
+      'distance': distance,
+      'transport': transport,
+      'duration': duration,
+      'estimatedCost': estimatedCost,
+      'isFavorite': isFavorite,
+      'galleryImages': galleryImages,
+      'latitude': latitude,
+      'longitude': longitude,
+      'status': status,
+      'tags': tags,
+    };
+  }
+
+  static String _stringFrom(dynamic value, {String fallback = ''}) {
+    return value == null ? fallback : value.toString();
+  }
+
+  static int _intFrom(dynamic value) {
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  static double _doubleFrom(dynamic value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  static List<String> _stringListFrom(dynamic value) {
+    if (value is Iterable) {
+      return value.map((item) => item.toString()).toList();
+    }
+    return const [];
+  }
+
+  DestinationModel copyWith({bool? isFavorite, String? status}) {
     return DestinationModel(
       id: id,
       name: name,
@@ -55,6 +142,10 @@ class DestinationModel {
       estimatedCost: estimatedCost,
       isFavorite: isFavorite ?? this.isFavorite,
       galleryImages: galleryImages,
+      latitude: latitude,
+      longitude: longitude,
+      status: status ?? this.status,
+      tags: tags,
       reviews: reviews,
     );
   }

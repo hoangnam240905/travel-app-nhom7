@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
-import '../../data/mock_destinations.dart';
 import '../../models/destination_model.dart';
+import '../../services/destination_service.dart';
 import '../../widgets/destination_card_horizontal.dart';
 import '../../widgets/search_bar_widget.dart';
 import '../../widgets/section_header.dart';
@@ -16,7 +16,13 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<String> _categories = ['Biển đảo', 'Di tích', 'Núi rừng', 'Ẩm thực'];
+  final _destinationService = DestinationService();
+  final List<String> _categories = [
+    'Biển đảo',
+    'Di tích',
+    'Núi rừng',
+    'Ẩm thực',
+  ];
   final List<IconData> _catIcons = [
     Icons.beach_access_rounded,
     Icons.account_balance_rounded,
@@ -27,11 +33,40 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final nearby = getNearbyDestinations();
-    final topRated = getTopRatedDestinations();
-    final bac = getDestinationsByRegion('Miền Bắc');
-    final trung = getDestinationsByRegion('Miền Trung');
-    final nam = getDestinationsByRegion('Miền Nam');
+    return StreamBuilder<List<DestinationModel>>(
+      stream: _destinationService.getPublishedDestinations(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const Scaffold(
+            backgroundColor: AppColors.background,
+            body: Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return const Scaffold(
+            backgroundColor: AppColors.background,
+            body: Center(child: Text('Không tải được danh sách địa danh')),
+          );
+        }
+
+        return _buildHomeContent(context, snapshot.data ?? const []);
+      },
+    );
+  }
+
+  Widget _buildHomeContent(
+    BuildContext context,
+    List<DestinationModel> destinations,
+  ) {
+    final nearby = _getNearbyDestinations(destinations);
+    final topRated = _getTopRatedDestinations(destinations);
+    final bac = _getDestinationsByRegion(destinations, 'Miền Bắc');
+    final trung = _getDestinationsByRegion(destinations, 'Miền Trung');
+    final nam = _getDestinationsByRegion(destinations, 'Miền Nam');
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -54,16 +89,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: CircleAvatar(
                           radius: 20,
                           backgroundColor: AppColors.primarySurface,
-                          child: const Icon(Icons.person_rounded,
-                              color: AppColors.primary, size: 22),
+                          child: const Icon(
+                            Icons.person_rounded,
+                            color: AppColors.primary,
+                            size: 22,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: RichText(
                           text: TextSpan(
-                            style: AppTextStyles.headlineMedium
-                                .copyWith(color: AppColors.primary),
+                            style: AppTextStyles.headlineMedium.copyWith(
+                              color: AppColors.primary,
+                            ),
                             children: const [
                               TextSpan(text: 'Xin chào, '),
                               TextSpan(
@@ -76,12 +115,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       IconButton(
                         onPressed: () => Navigator.pushNamed(
-                            context, AppRoutes.notifications),
+                          context,
+                          AppRoutes.notifications,
+                        ),
                         icon: Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            const Icon(Icons.notifications_outlined,
-                                color: AppColors.textPrimary, size: 26),
+                            const Icon(
+                              Icons.notifications_outlined,
+                              color: AppColors.textPrimary,
+                              size: 26,
+                            ),
                             Positioned(
                               top: -2,
                               right: -2,
@@ -106,8 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: GestureDetector(
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.search),
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.search),
                     child: Container(
                       height: 160,
                       decoration: BoxDecoration(
@@ -166,7 +209,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 SearchBarWidget(
                                   readOnly: true,
                                   onTap: () => Navigator.pushNamed(
-                                      context, AppRoutes.search),
+                                    context,
+                                    AppRoutes.search,
+                                  ),
                                 ),
                               ],
                             ),
@@ -195,8 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   return GestureDetector(
                     onTap: () {
                       setState(() {
-                        _activeCategory =
-                            active ? '' : _categories[i];
+                        _activeCategory = active ? '' : _categories[i];
                       });
                       Navigator.pushNamed(
                         context,
@@ -262,8 +306,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: 'Gợi ý quanh đây',
                 actionLabel: 'XEM THÊM',
                 onActionTap: () => Navigator.pushNamed(
-                    context, AppRoutes.searchResults,
-                    arguments: {'query': ''}),
+                  context,
+                  AppRoutes.searchResults,
+                  arguments: {'query': ''},
+                ),
               ),
             ),
           ),
@@ -311,8 +357,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: const Color(0xFF1565C0),
                     destinations: bac,
                     onTap: () => Navigator.pushNamed(
-                        context, AppRoutes.searchResults,
-                        arguments: {'query': 'Miền Bắc', 'region': 'Miền Bắc'}),
+                      context,
+                      AppRoutes.searchResults,
+                      arguments: {'query': 'Miền Bắc', 'region': 'Miền Bắc'},
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -325,11 +373,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           destinations: trung,
                           height: 130,
                           onTap: () => Navigator.pushNamed(
-                              context, AppRoutes.searchResults,
-                              arguments: {
-                                'query': 'Miền Trung',
-                                'region': 'Miền Trung'
-                              }),
+                            context,
+                            AppRoutes.searchResults,
+                            arguments: {
+                              'query': 'Miền Trung',
+                              'region': 'Miền Trung',
+                            },
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -341,11 +391,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           destinations: nam,
                           height: 130,
                           onTap: () => Navigator.pushNamed(
-                              context, AppRoutes.searchResults,
-                              arguments: {
-                                'query': 'Miền Nam',
-                                'region': 'Miền Nam'
-                              }),
+                            context,
+                            AppRoutes.searchResults,
+                            arguments: {
+                              'query': 'Miền Nam',
+                              'region': 'Miền Nam',
+                            },
+                          ),
                         ),
                       ),
                     ],
@@ -364,8 +416,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: 'Top đánh giá',
                 actionLabel: 'PHỔ BIẾN NHẤT',
                 onActionTap: () => Navigator.pushNamed(
-                    context, AppRoutes.searchResults,
-                    arguments: {'query': ''}),
+                  context,
+                  AppRoutes.searchResults,
+                  arguments: {'query': ''},
+                ),
               ),
             ),
           ),
@@ -384,12 +438,34 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           SliverToBoxAdapter(
-            child: SizedBox(
-                height: 16 + MediaQuery.of(context).padding.bottom),
+            child: SizedBox(height: 16 + MediaQuery.of(context).padding.bottom),
           ),
         ],
       ),
     );
+  }
+
+  List<DestinationModel> _getNearbyDestinations(
+    List<DestinationModel> destinations,
+  ) {
+    return destinations.take(4).toList();
+  }
+
+  List<DestinationModel> _getTopRatedDestinations(
+    List<DestinationModel> destinations,
+  ) {
+    final sorted = List<DestinationModel>.from(destinations);
+    sorted.sort((a, b) => b.rating.compareTo(a.rating));
+    return sorted.take(5).toList();
+  }
+
+  List<DestinationModel> _getDestinationsByRegion(
+    List<DestinationModel> destinations,
+    String region,
+  ) {
+    return destinations
+        .where((destination) => destination.region == region)
+        .toList();
   }
 }
 
@@ -450,10 +526,7 @@ class _RegionCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      color.withOpacity(0.85),
-                    ],
+                    colors: [Colors.transparent, color.withOpacity(0.85)],
                   ),
                 ),
               ),
@@ -464,12 +537,19 @@ class _RegionCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: AppTextStyles.headlineMedium.copyWith(
-                            color: AppColors.textWhite, fontSize: 16)),
-                    Text(subtitle,
-                        style: AppTextStyles.labelSmall.copyWith(
-                            color: AppColors.textWhite.withOpacity(0.85))),
+                    Text(
+                      title,
+                      style: AppTextStyles.headlineMedium.copyWith(
+                        color: AppColors.textWhite,
+                        fontSize: 16,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: AppColors.textWhite.withOpacity(0.85),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -519,8 +599,10 @@ class _TopRatedItem extends StatelessWidget {
                   width: 64,
                   height: 64,
                   color: AppColors.cardBg,
-                  child: const Icon(Icons.image_outlined,
-                      color: AppColors.textHint),
+                  child: const Icon(
+                    Icons.image_outlined,
+                    color: AppColors.textHint,
+                  ),
                 ),
               ),
             ),
@@ -529,13 +611,18 @@ class _TopRatedItem extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(destination.name,
-                      style: AppTextStyles.headlineSmall.copyWith(fontSize: 15)),
+                  Text(
+                    destination.name,
+                    style: AppTextStyles.headlineSmall.copyWith(fontSize: 15),
+                  ),
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.star_rounded,
-                          color: AppColors.star, size: 14),
+                      const Icon(
+                        Icons.star_rounded,
+                        color: AppColors.star,
+                        size: 14,
+                      ),
                       const SizedBox(width: 3),
                       Text(
                         '${destination.rating} (${_fmt(destination.reviewCount)} đánh giá)',
