@@ -69,12 +69,26 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      if (status != 'active') {
+        await _authService.signOut();
+        if (!mounted) return;
+        _showLoginError('Trạng thái tài khoản không hợp lệ');
+        return;
+      }
+
+      final role = appUser.role.trim().toLowerCase();
+      if (role != 'admin' && role != 'staff' && role != 'user') {
+        await _authService.signOut();
+        if (!mounted) return;
+        _showLoginError('Tài khoản chưa được phân quyền');
+        return;
+      }
+
       try {
         await _authService.updateLastLogin(appUser.id);
       } catch (_) {}
 
       if (!mounted) return;
-      final role = appUser.role.trim().toLowerCase();
       if (role == 'admin') {
         Navigator.pushReplacementNamed(context, AppRoutes.adminDashboard);
       } else if (role == 'staff') {

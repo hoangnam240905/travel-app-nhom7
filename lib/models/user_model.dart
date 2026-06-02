@@ -43,8 +43,8 @@ class UserModel {
       reviewCount: _intFrom(data['reviewCount']),
       checkInCount: _intFrom(data['checkInCount']),
       likeCount: _intFrom(data['likeCount']),
-      role: _stringFrom(data['role'], fallback: 'user'),
-      status: _stringFrom(data['status'], fallback: 'active'),
+      role: _stringFrom(data['role']),
+      status: _stringFrom(data['status']),
     );
   }
 
