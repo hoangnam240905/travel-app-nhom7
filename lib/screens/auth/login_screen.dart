@@ -48,7 +48,10 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      final appUser = await _authService.getUserByUid(uid);
+      final authEmail = credential.user?.email ?? email;
+      final appUser =
+          await _authService.getUserByUid(uid) ??
+          await _authService.getUserByEmail(authEmail);
       if (!mounted) return;
 
       if (appUser == null) {
@@ -67,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       try {
-        await _authService.updateLastLogin(uid);
+        await _authService.updateLastLogin(appUser.id);
       } catch (_) {}
 
       if (!mounted) return;
