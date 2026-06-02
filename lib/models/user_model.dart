@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class UserModel {
   final String id;
   final String fullName;
@@ -24,6 +26,37 @@ class UserModel {
     this.role = 'user',
     this.status = 'active',
   });
+
+  factory UserModel.fromFirestore(DocumentSnapshot doc) {
+    final rawData = doc.data();
+    final data = rawData is Map<String, dynamic>
+        ? rawData
+        : <String, dynamic>{};
+
+    return UserModel(
+      id: doc.id,
+      fullName: _stringFrom(data['fullName']),
+      email: _stringFrom(data['email'] ?? data['e-mail']),
+      phone: _stringFrom(data['phone']),
+      avatarUrl: _stringFrom(data['avatarUrl']),
+      bio: _stringFrom(data['bio']),
+      reviewCount: _intFrom(data['reviewCount']),
+      checkInCount: _intFrom(data['checkInCount']),
+      likeCount: _intFrom(data['likeCount']),
+      role: _stringFrom(data['role'], fallback: 'user'),
+      status: _stringFrom(data['status'], fallback: 'active'),
+    );
+  }
+
+  static String _stringFrom(dynamic value, {String fallback = ''}) {
+    return value == null ? fallback : value.toString();
+  }
+
+  static int _intFrom(dynamic value) {
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
 
   UserModel copyWith({
     String? fullName,

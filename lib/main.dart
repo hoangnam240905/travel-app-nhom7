@@ -16,6 +16,7 @@ import 'screens/home/search_results_screen.dart';
 import 'screens/destination/destination_detail_screen.dart';
 import 'screens/destination/favorites_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
+import 'screens/profile/profile_screen.dart';
 import 'screens/notification/notification_screen.dart';
 
 // Admin screens
@@ -66,6 +67,7 @@ class MyApp extends StatelessWidget {
         AppRoutes.destinationDetail: (context) =>
             const DestinationDetailScreen(),
         AppRoutes.favorites: (context) => const FavoritesScreen(),
+        AppRoutes.profile: (context) => const ProfileScreen(),
         AppRoutes.editProfile: (context) => const EditProfileScreen(),
         AppRoutes.notifications: (context) => const NotificationScreen(),
 

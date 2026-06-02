@@ -1,7 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -16,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  final _authService = AuthService();
   bool _isLoading = false;
 
   @override
@@ -25,22 +28,88 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _onLogin() async {
+  Future<void> _onLogin() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
-    // Simulate network delay
-    await Future.delayed(const Duration(milliseconds: 800));
-    if (!mounted) return;
-    setState(() => _isLoading = false);
 
-    final email = _emailCtrl.text.trim().toLowerCase();
+    try {
+      final email = _emailCtrl.text.trim();
+      final password = _passCtrl.text;
+      final credential = await _authService.signInWithEmailPassword(
+        email,
+        password,
+      );
+      final uid = credential.user?.uid ?? _authService.currentFirebaseUser?.uid;
 
-    if (email == 'admin@gmail.com') {
-      Navigator.pushReplacementNamed(context, AppRoutes.adminDashboard);
-    } else if (email == 'staff@gmail.com') {
-      Navigator.pushReplacementNamed(context, AppRoutes.staffHome);
-    } else {
-      Navigator.pushReplacementNamed(context, AppRoutes.main);
+      if (uid == null) {
+        await _authService.signOut();
+        if (!mounted) return;
+        _showLoginError('Không tìm thấy hồ sơ người dùng');
+        return;
+      }
+
+      final appUser = await _authService.getUserByUid(uid);
+      if (!mounted) return;
+
+      if (appUser == null) {
+        await _authService.signOut();
+        if (!mounted) return;
+        _showLoginError('Không tìm thấy hồ sơ người dùng');
+        return;
+      }
+
+      final status = appUser.status.trim().toLowerCase();
+      if (status == 'locked' || status == 'banned') {
+        await _authService.signOut();
+        if (!mounted) return;
+        _showLoginError('Tài khoản đã bị khóa');
+        return;
+      }
+
+      try {
+        await _authService.updateLastLogin(uid);
+      } catch (_) {}
+
+      if (!mounted) return;
+      final role = appUser.role.trim().toLowerCase();
+      if (role == 'admin') {
+        Navigator.pushReplacementNamed(context, AppRoutes.adminDashboard);
+      } else if (role == 'staff') {
+        Navigator.pushReplacementNamed(context, AppRoutes.staffHome);
+      } else {
+        Navigator.pushReplacementNamed(context, AppRoutes.main);
+      }
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      _showLoginError(_firebaseAuthMessage(e));
+    } catch (_) {
+      if (!mounted) return;
+      _showLoginError('Đăng nhập thất bại. Vui lòng thử lại.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _showLoginError(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _firebaseAuthMessage(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'invalid-email':
+        return 'Email không hợp lệ';
+      case 'user-disabled':
+        return 'Tài khoản đã bị khóa';
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return 'Email hoặc mật khẩu không đúng';
+      case 'network-request-failed':
+        return 'Không có kết nối mạng. Vui lòng thử lại.';
+      default:
+        return 'Đăng nhập thất bại. Vui lòng thử lại.';
     }
   }
 
