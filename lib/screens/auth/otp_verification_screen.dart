@@ -1,8 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../../constants/app_colors.dart';
-import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../widgets/app_button.dart';
 
@@ -19,7 +20,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     (_) => TextEditingController(),
   );
   final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
-  bool _isLoading = false;
   int _resendSeconds = 45;
   Timer? _timer;
 
@@ -60,19 +60,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     }
   }
 
-  void _onVerify() async {
-    final code = _controllers.map((c) => c.text).join();
-    if (code.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vui lòng nhập đủ 6 chữ số OTP')),
-      );
-      return;
-    }
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 800));
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-    Navigator.pushNamed(context, AppRoutes.resetPassword);
+  void _showOtpUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Chức năng OTP sẽ được tích hợp sau. Hiện tại vui lòng đặt lại mật khẩu qua email.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -112,7 +107,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         child: Column(
           children: [
-            // Card
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(28),
@@ -121,7 +115,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
+                    color: Colors.black.withValues(alpha: 0.06),
                     blurRadius: 16,
                     offset: const Offset(0, 4),
                   ),
@@ -129,7 +123,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               ),
               child: Column(
                 children: [
-                  // Icon
                   Container(
                     width: 72,
                     height: 72,
@@ -147,15 +140,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   Text('Xác thực OTP', style: AppTextStyles.headlineLarge),
                   const SizedBox(height: 12),
                   Text(
-                    'Vui lòng nhập mã OTP gồm 6 chữ số đã được gửi đến email/số điện thoại của bạn.',
+                    'Chức năng OTP sẽ được tích hợp sau. Hiện tại vui lòng đặt lại mật khẩu qua email.',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: AppColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 28),
-
-                  // OTP boxes
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: List.generate(
@@ -168,8 +159,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-
-                  // Resend timer
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -193,37 +182,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
-
-                  AppButton(
-                    label: 'Xác nhận',
-                    isLoading: _isLoading,
-                    onPressed: _onVerify,
-                  ),
+                  AppButton(label: 'Xác nhận', onPressed: _showOtpUnavailable),
                   const SizedBox(height: 16),
-
-                  RichText(
-                    textAlign: TextAlign.center,
-                    text: TextSpan(
-                      text: 'Không nhận được mã? ',
-                      style: AppTextStyles.bodySmall,
-                      children: [
-                        WidgetSpan(
-                          child: GestureDetector(
-                            onTap: () =>
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Phương thức xác thực khác chưa được hỗ trợ',
-                                    ),
-                                  ),
-                                ),
-                            child: Text(
-                              'Thử phương thức khác',
-                              style: AppTextStyles.link.copyWith(fontSize: 12),
-                            ),
-                          ),
-                        ),
-                      ],
+                  GestureDetector(
+                    onTap: _showOtpUnavailable,
+                    child: Text(
+                      'Đặt lại mật khẩu qua email',
+                      style: AppTextStyles.link.copyWith(fontSize: 12),
                     ),
                   ),
                 ],

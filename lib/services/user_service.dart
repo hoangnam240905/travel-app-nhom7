@@ -1,14 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/notification_model.dart';
 import '../models/user_model.dart';
 import 'notification_service.dart';
 
 class UserService {
-  UserService({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance;
+  UserService({FirebaseFirestore? firestore, FirebaseAuth? firebaseAuth})
+    : _firestore = firestore ?? FirebaseFirestore.instance,
+      _auth = firebaseAuth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
 
   CollectionReference<Map<String, dynamic>> get _users =>
       _firestore.collection('users');
@@ -29,6 +32,47 @@ class UserService {
     final doc = await _users.doc(uid).get();
     if (!doc.exists) return null;
     return UserModel.fromFirestore(doc);
+  }
+
+  Future<UserModel?> getCurrentUserProfile() async {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) return null;
+    return getUserById(currentUser.uid);
+  }
+
+  Stream<UserModel?> watchCurrentUserProfile() {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) return Stream.value(null);
+
+    return _users.doc(currentUser.uid).snapshots().map((doc) {
+      if (!doc.exists) return null;
+      return UserModel.fromFirestore(doc);
+    });
+  }
+
+  Future<void> updateCurrentUserProfile({
+    required String fullName,
+    required String phone,
+    required String bio,
+    String? avatarUrl,
+  }) {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('Vui lòng đăng nhập để cập nhật hồ sơ');
+    }
+
+    final data = <String, dynamic>{
+      'uid': currentUser.uid,
+      'fullName': fullName.trim(),
+      'phone': phone.trim(),
+      'bio': bio.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    if (avatarUrl != null) {
+      data['avatarUrl'] = avatarUrl.trim();
+    }
+
+    return _users.doc(currentUser.uid).set(data, SetOptions(merge: true));
   }
 
   Future<void> updateUserStatus(String uid, String status) async {

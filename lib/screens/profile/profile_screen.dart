@@ -5,19 +5,52 @@ import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/user_service.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   static final AuthService _authService = AuthService();
+  static final UserService _userService = UserService();
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<UserModel?>(
-      stream: _authService.currentAppUserStream(),
+      stream: _userService.watchCurrentUserProfile(),
       builder: (context, snapshot) {
         final firebaseUser = _authService.currentFirebaseUser;
         final fallbackEmail = firebaseUser?.email ?? '';
+
+        if (snapshot.hasError) {
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: AppBar(
+              backgroundColor: AppColors.surface,
+              elevation: 0,
+              title: Text('Hồ sơ', style: AppTextStyles.appBarTitle),
+              centerTitle: true,
+            ),
+            body: const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Không thể tải hồ sơ. Vui lòng kiểm tra kết nối hoặc quyền Firestore.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          );
+        }
+
+        if (firebaseUser != null &&
+            snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const Scaffold(
+            backgroundColor: AppColors.background,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
         final user =
             snapshot.data ??
             UserModel(
@@ -352,7 +385,8 @@ class _JourneyBanner extends StatelessWidget {
                   child: Image.network(
                     'https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=300',
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox(),
+                    errorBuilder: (imageContext, error, stackTrace) =>
+                        const SizedBox(),
                   ),
                 ),
               ),
@@ -372,7 +406,7 @@ class _JourneyBanner extends StatelessWidget {
                     Text(
                       'Xin chào ${_displayName(user)}.\nTiếp tục khám phá Việt Nam nhé!',
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textWhite.withOpacity(0.85),
+                        color: AppColors.textWhite.withValues(alpha: 0.85),
                       ),
                     ),
                   ],
@@ -477,7 +511,7 @@ class _MenuItem extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: (iconColor ?? AppColors.primary).withOpacity(0.1),
+                color: (iconColor ?? AppColors.primary).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(

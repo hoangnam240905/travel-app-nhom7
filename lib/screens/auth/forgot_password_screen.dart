@@ -1,7 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../../constants/app_colors.dart';
-import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -13,24 +15,44 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final _ctrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  final _authService = AuthService();
   bool _isLoading = false;
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _emailCtrl.dispose();
     super.dispose();
   }
 
-  void _onSend() async {
+  Future<void> _onSend() async {
     if (!_formKey.currentState!.validate()) return;
+
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 700));
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-    Navigator.pushNamed(context, AppRoutes.otpVerification,
-        arguments: _ctrl.text);
+    try {
+      await _authService.sendPasswordResetEmail(_emailCtrl.text);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Đã gửi email đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.',
+          ),
+          backgroundColor: AppColors.success,
+        ),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_friendlyResetError(e)),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -41,34 +63,27 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top progress bar
             Container(
               height: 3,
               margin: const EdgeInsets.only(bottom: 2),
               child: Row(
                 children: [
-                  Expanded(
-                    flex: 1,
-                    child: Container(color: AppColors.primary),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Container(color: AppColors.divider),
-                  ),
+                  Expanded(flex: 1, child: Container(color: AppColors.primary)),
+                  Expanded(flex: 2, child: Container(color: AppColors.divider)),
                 ],
               ),
             ),
-
-            // Back button + step indicator
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: GestureDetector(
                 onTap: () => Navigator.pop(context),
-                child: const Icon(Icons.arrow_back_rounded,
-                    color: AppColors.primary, size: 24),
+                child: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.primary,
+                  size: 24,
+                ),
               ),
             ),
-
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -78,37 +93,51 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 16),
-                      Text('Quên mật khẩu?',
-                          style: AppTextStyles.displayMedium
-                              .copyWith(color: AppColors.primary)),
+                      Text(
+                        'Quên mật khẩu?',
+                        style: AppTextStyles.displayMedium.copyWith(
+                          color: AppColors.primary,
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       Text(
-                        'Vui lòng nhập số điện thoại hoặc email đã đăng ký để nhận mã xác thực.',
-                        style: AppTextStyles.bodyMedium
-                            .copyWith(color: AppColors.textSecondary),
+                        'Nhập email đăng nhập của bạn. Firebase sẽ gửi liên kết đặt lại mật khẩu vào hộp thư.',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 32),
                       AppTextField(
-                        hint: 'Email hoặc Số điện thoại',
-                        controller: _ctrl,
+                        hint: 'Email đã đăng ký',
+                        controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
-                        prefixIcon: const Icon(Icons.mail_outline_rounded,
-                            color: AppColors.textSecondary, size: 20),
-                        validator: (v) => (v == null || v.isEmpty)
-                            ? 'Vui lòng nhập email hoặc số điện thoại'
-                            : null,
+                        prefixIcon: const Icon(
+                          Icons.mail_outline_rounded,
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
+                        validator: (value) {
+                          final email = value?.trim() ?? '';
+                          if (email.isEmpty) {
+                            return 'Vui lòng nhập email';
+                          }
+                          if (!RegExp(
+                            r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                          ).hasMatch(email)) {
+                            return 'Email không hợp lệ';
+                          }
+                          return null;
+                        },
                       ),
                     ],
                   ),
                 ),
               ),
             ),
-
-            // Bottom button
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
               child: AppButton(
-                label: 'Gửi mã  →',
+                label: 'Gửi email đặt lại mật khẩu',
                 isLoading: _isLoading,
                 onPressed: _onSend,
               ),
@@ -118,4 +147,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ),
     );
   }
+}
+
+String _friendlyResetError(Object error) {
+  if (error is FirebaseAuthException) {
+    switch (error.code) {
+      case 'user-not-found':
+        return 'Email này chưa được đăng ký.';
+      case 'invalid-email':
+        return 'Email không hợp lệ.';
+      case 'too-many-requests':
+        return 'Bạn thao tác quá nhiều lần. Vui lòng thử lại sau.';
+      case 'network-request-failed':
+        return 'Không có kết nối mạng. Vui lòng thử lại.';
+      default:
+        return error.message ?? 'Không thể gửi email đặt lại mật khẩu.';
+    }
+  }
+  return 'Không thể gửi email đặt lại mật khẩu. Vui lòng thử lại.';
 }

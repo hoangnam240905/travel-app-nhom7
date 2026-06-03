@@ -37,6 +37,10 @@ class AuthService {
     return _auth.signOut();
   }
 
+  Future<void> sendPasswordResetEmail(String email) {
+    return _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
   Future<UserModel?> getCurrentAppUser() async {
     final user = currentFirebaseUser;
     if (user == null) return null;
