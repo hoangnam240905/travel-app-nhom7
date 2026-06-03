@@ -33,14 +33,25 @@ class UserManagementItem extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 24,
-                backgroundColor: isLocked ? AppColors.border : AppColors.primarySurface,
-                backgroundImage: user.avatarUrl.isNotEmpty ? NetworkImage(user.avatarUrl) : null,
-                onBackgroundImageError: (_, __) {},
+                backgroundColor: isLocked
+                    ? AppColors.border
+                    : AppColors.primarySurface,
+                backgroundImage: user.avatarUrl.isNotEmpty
+                    ? NetworkImage(user.avatarUrl)
+                    : null,
+                onBackgroundImageError: user.avatarUrl.isNotEmpty
+                    ? (exception, stackTrace) {}
+                    : null,
                 child: user.avatarUrl.isEmpty
                     ? Text(
-                        user.fullName.isNotEmpty ? user.fullName[0].toUpperCase() : '?',
+                        user.fullName.isNotEmpty
+                            ? user.fullName[0].toUpperCase()
+                            : '?',
                         style: AppTextStyles.headlineMedium.copyWith(
-                            color: isLocked ? AppColors.textSecondary : AppColors.primary),
+                          color: isLocked
+                              ? AppColors.textSecondary
+                              : AppColors.primary,
+                        ),
                       )
                     : null,
               ),
@@ -56,7 +67,9 @@ class UserManagementItem extends StatelessWidget {
                       border: Border.all(color: AppColors.surface, width: 2),
                     ),
                     child: Icon(
-                      isAdmin ? Icons.admin_panel_settings_rounded : Icons.support_agent_rounded,
+                      isAdmin
+                          ? Icons.admin_panel_settings_rounded
+                          : Icons.support_agent_rounded,
                       size: 10,
                       color: AppColors.textWhite,
                     ),
@@ -75,8 +88,12 @@ class UserManagementItem extends StatelessWidget {
                       child: Text(
                         user.fullName,
                         style: AppTextStyles.headlineMedium.copyWith(
-                          color: isLocked ? AppColors.textSecondary : AppColors.textPrimary,
-                          decoration: isLocked ? TextDecoration.lineThrough : null,
+                          color: isLocked
+                              ? AppColors.textSecondary
+                              : AppColors.textPrimary,
+                          decoration: isLocked
+                              ? TextDecoration.lineThrough
+                              : null,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -85,21 +102,30 @@ class UserManagementItem extends StatelessWidget {
                     if (isLocked)
                       Container(
                         margin: const EdgeInsets.only(left: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.danger.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: Text('LOCKED',
-                            style: AppTextStyles.labelSmall.copyWith(
-                                color: AppColors.danger, fontSize: 9)),
+                        child: Text(
+                          'LOCKED',
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: AppColors.danger,
+                            fontSize: 9,
+                          ),
+                        ),
                       ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
                   user.email,
-                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -107,15 +133,19 @@ class UserManagementItem extends StatelessWidget {
                 Text(
                   'Role: ${user.role.toUpperCase()}',
                   style: AppTextStyles.caption.copyWith(
-                      color: isAdmin ? AppColors.primary : AppColors.textHint,
-                      fontWeight: isAdmin ? FontWeight.w700 : FontWeight.w400),
+                    color: isAdmin ? AppColors.primary : AppColors.textHint,
+                    fontWeight: isAdmin ? FontWeight.w700 : FontWeight.w400,
+                  ),
                 ),
               ],
             ),
           ),
           IconButton(
             onPressed: onEdit,
-            icon: const Icon(Icons.edit_rounded, color: AppColors.textSecondary),
+            icon: const Icon(
+              Icons.edit_rounded,
+              color: AppColors.textSecondary,
+            ),
           ),
         ],
       ),

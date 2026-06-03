@@ -22,6 +22,10 @@ class AppRoutes {
   static const String writeReview = '/write-review';
   static const String reviewList = '/review-list';
   static const String favorites = '/favorites';
+  static const String itineraryList = '/itinerary-list';
+  static const String createItinerary = '/create-itinerary';
+  static const String addToItinerary = '/add-to-itinerary';
+  static const String itineraryDetail = '/itinerary-detail';
 
   // Profile tab
   static const String profile = '/profile';

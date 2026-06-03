@@ -17,6 +17,10 @@ import 'screens/destination/destination_detail_screen.dart';
 import 'screens/destination/review_list_screen.dart';
 import 'screens/destination/write_review_screen.dart';
 import 'screens/destination/favorites_screen.dart';
+import 'screens/itinerary/add_to_itinerary_screen.dart';
+import 'screens/itinerary/create_itinerary_screen.dart';
+import 'screens/itinerary/itinerary_detail_screen.dart';
+import 'screens/itinerary/itinerary_list_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/notification/notification_screen.dart';
@@ -71,6 +75,10 @@ class MyApp extends StatelessWidget {
         AppRoutes.writeReview: (context) => const WriteReviewScreen(),
         AppRoutes.reviewList: (context) => const ReviewListScreen(),
         AppRoutes.favorites: (context) => const FavoritesScreen(),
+        AppRoutes.itineraryList: (context) => const ItineraryListScreen(),
+        AppRoutes.createItinerary: (context) => const CreateItineraryScreen(),
+        AppRoutes.addToItinerary: (context) => const AddToItineraryScreen(),
+        AppRoutes.itineraryDetail: (context) => const ItineraryDetailScreen(),
         AppRoutes.profile: (context) => const ProfileScreen(),
         AppRoutes.editProfile: (context) => const EditProfileScreen(),
         AppRoutes.notifications: (context) => const NotificationScreen(),

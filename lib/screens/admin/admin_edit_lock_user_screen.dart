@@ -8,7 +8,8 @@ class AdminEditLockUserScreen extends StatefulWidget {
   const AdminEditLockUserScreen({super.key});
 
   @override
-  State<AdminEditLockUserScreen> createState() => _AdminEditLockUserScreenState();
+  State<AdminEditLockUserScreen> createState() =>
+      _AdminEditLockUserScreenState();
 }
 
 class _AdminEditLockUserScreenState extends State<AdminEditLockUserScreen> {
@@ -40,7 +41,10 @@ class _AdminEditLockUserScreenState extends State<AdminEditLockUserScreen> {
         title: Text('Cập nhật quyền', style: AppTextStyles.appBarTitle),
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textPrimary,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -52,22 +56,33 @@ class _AdminEditLockUserScreenState extends State<AdminEditLockUserScreen> {
             CircleAvatar(
               radius: 40,
               backgroundColor: AppColors.primarySurface,
-              backgroundImage: _user!.avatarUrl.isNotEmpty ? NetworkImage(_user!.avatarUrl) : null,
-              onBackgroundImageError: (_, __) {},
+              backgroundImage: _user!.avatarUrl.isNotEmpty
+                  ? NetworkImage(_user!.avatarUrl)
+                  : null,
+              onBackgroundImageError: _user!.avatarUrl.isNotEmpty
+                  ? (exception, stackTrace) {}
+                  : null,
               child: _user!.avatarUrl.isEmpty
                   ? Text(
                       _user!.fullName.isNotEmpty ? _user!.fullName[0] : '?',
-                      style: AppTextStyles.displayMedium.copyWith(color: AppColors.primary),
+                      style: AppTextStyles.displayMedium.copyWith(
+                        color: AppColors.primary,
+                      ),
                     )
                   : null,
             ),
             const SizedBox(height: 16),
             Text(_user!.fullName, style: AppTextStyles.headlineLarge),
             const SizedBox(height: 4),
-            Text(_user!.email, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
-            
+            Text(
+              _user!.email,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+
             const SizedBox(height: 32),
-            
+
             // Phân quyền
             Container(
               padding: const EdgeInsets.all(16),
@@ -108,9 +123,9 @@ class _AdminEditLockUserScreenState extends State<AdminEditLockUserScreen> {
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // Khóa tài khoản
             Container(
               padding: const EdgeInsets.all(16),
@@ -125,9 +140,17 @@ class _AdminEditLockUserScreenState extends State<AdminEditLockUserScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Khóa tài khoản', style: AppTextStyles.headlineMedium.copyWith(color: AppColors.danger)),
+                        Text(
+                          'Khóa tài khoản',
+                          style: AppTextStyles.headlineMedium.copyWith(
+                            color: AppColors.danger,
+                          ),
+                        ),
                         const SizedBox(height: 4),
-                        Text('Tài khoản bị khóa sẽ không thể đăng nhập', style: AppTextStyles.caption),
+                        Text(
+                          'Tài khoản bị khóa sẽ không thể đăng nhập',
+                          style: AppTextStyles.caption,
+                        ),
                       ],
                     ),
                   ),
@@ -139,9 +162,9 @@ class _AdminEditLockUserScreenState extends State<AdminEditLockUserScreen> {
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 40),
-            
+
             Row(
               children: [
                 Expanded(
@@ -157,7 +180,9 @@ class _AdminEditLockUserScreenState extends State<AdminEditLockUserScreen> {
                     label: 'Cập nhật',
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Đã cập nhật quyền người dùng!')),
+                        const SnackBar(
+                          content: Text('Đã cập nhật quyền người dùng!'),
+                        ),
                       );
                       Navigator.pop(context);
                     },

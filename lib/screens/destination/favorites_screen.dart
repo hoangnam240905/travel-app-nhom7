@@ -1,60 +1,86 @@
 import 'package:flutter/material.dart';
+
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
-import '../../data/mock_destinations.dart';
 import '../../models/destination_model.dart';
+import '../../services/auth_service.dart';
+import '../../services/favorite_service.dart';
 import '../../widgets/destination_card.dart';
 
-class FavoritesScreen extends StatefulWidget {
+class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key});
 
   @override
-  State<FavoritesScreen> createState() => _FavoritesScreenState();
-}
-
-class _FavoritesScreenState extends State<FavoritesScreen> {
-  late List<DestinationModel> _favorites;
-
-  @override
-  void initState() {
-    super.initState();
-    _favorites = getFavoriteDestinations();
-  }
-
-  void _removeFavorite(DestinationModel dest) {
-    setState(() => _favorites.removeWhere((d) => d.id == dest.id));
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final userId = AuthService().currentFirebaseUser?.uid;
+    final favoriteService = FavoriteService();
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
         leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: const Icon(Icons.arrow_back_rounded,
-              color: AppColors.textPrimary, size: 22),
+          onTap: () => Navigator.maybePop(context),
+          child: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textPrimary,
+            size: 22,
+          ),
         ),
         title: Text('Địa điểm yêu thích', style: AppTextStyles.appBarTitle),
         centerTitle: true,
       ),
-      body: _favorites.isEmpty
-          ? _EmptyFavorites()
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _favorites.length,
-              itemBuilder: (ctx, i) => DestinationCard(
-                destination: _favorites[i],
-                onTap: () => Navigator.pushNamed(
-                  context,
-                  AppRoutes.destinationDetail,
-                  arguments: _favorites[i],
-                ),
-                onFavoriteTap: () => _removeFavorite(_favorites[i]),
-              ),
+      body: userId == null
+          ? const Center(child: Text('Vui lòng đăng nhập để xem yêu thích'))
+          : StreamBuilder<List<DestinationModel>>(
+              stream: favoriteService.getMyFavoriteDestinations(userId),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return const Center(
+                    child: Text('Không tải được danh sách yêu thích'),
+                  );
+                }
+
+                final favorites = snapshot.data ?? const <DestinationModel>[];
+                if (favorites.isEmpty) return _EmptyFavorites();
+
+                return ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: favorites.length,
+                  itemBuilder: (ctx, i) {
+                    final destination = favorites[i];
+                    return DestinationCard(
+                      destination: destination,
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.destinationDetail,
+                        arguments: destination,
+                      ),
+                      onFavoriteTap: () async {
+                        await favoriteService.removeFavorite(
+                          userId,
+                          destination.id,
+                        );
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Đã xóa khỏi yêu thích'),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                );
+              },
             ),
     );
   }
@@ -70,35 +96,39 @@ class _EmptyFavorites extends StatelessWidget {
           Container(
             width: 100,
             height: 100,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppColors.primarySurface,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.favorite_border_rounded,
-                color: AppColors.primary, size: 48),
+            child: const Icon(
+              Icons.favorite_border_rounded,
+              color: AppColors.primary,
+              size: 48,
+            ),
           ),
           const SizedBox(height: 20),
-          Text('Chưa có địa điểm yêu thích',
-              style: AppTextStyles.headlineMedium),
+          Text(
+            'Bạn chưa có địa danh yêu thích',
+            style: AppTextStyles.headlineMedium,
+          ),
           const SizedBox(height: 8),
           Text(
-            'Nhấn ♥ trên các địa điểm để lưu vào đây',
-            style: AppTextStyles.bodyMedium
-                .copyWith(color: AppColors.textSecondary),
+            'Nhấn trái tim ở trang chi tiết địa danh để lưu vào đây',
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
           GestureDetector(
-            onTap: () => Navigator.pop(context),
+            onTap: () => Navigator.maybePop(context),
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               decoration: BoxDecoration(
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(30),
               ),
-              child: Text('Khám phá ngay',
-                  style: AppTextStyles.buttonMedium),
+              child: Text('Khám phá ngay', style: AppTextStyles.buttonMedium),
             ),
           ),
         ],

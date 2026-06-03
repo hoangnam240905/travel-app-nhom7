@@ -5,6 +5,7 @@ import '../../constants/app_text_styles.dart';
 import '../../models/destination_model.dart';
 import '../../models/review_model.dart' as app_review;
 import '../../services/auth_service.dart';
+import '../../services/favorite_service.dart';
 import '../../services/report_service.dart';
 import '../../services/review_service.dart';
 import '../../widgets/app_image.dart';
@@ -23,7 +24,7 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
   final _reviewService = ReviewService();
   final _reportService = ReportService();
   final _authService = AuthService();
-  bool _isFavorite = false;
+  final _favoriteService = FavoriteService();
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +37,7 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
       );
     }
 
-    _isFavorite = destination.isFavorite;
+    final userId = _authService.currentFirebaseUser?.uid;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -64,25 +65,35 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
               ),
             ),
             actions: [
-              GestureDetector(
-                onTap: () => setState(() => _isFavorite = !_isFavorite),
-                child: Container(
-                  margin: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withOpacity(0.9),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      _isFavorite ? Icons.favorite : Icons.favorite_border,
-                      color: _isFavorite
-                          ? AppColors.danger
-                          : AppColors.textSecondary,
-                      size: 22,
+              StreamBuilder<List<String>>(
+                stream: userId == null
+                    ? null
+                    : _favoriteService.getFavoriteDestinationIds(userId),
+                builder: (context, snapshot) {
+                  final isFavorite =
+                      snapshot.data?.contains(destination.id) ??
+                      destination.isFavorite;
+                  return GestureDetector(
+                    onTap: () => _toggleFavorite(destination, isFavorite),
+                    child: Container(
+                      margin: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface.withOpacity(0.9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(
+                          isFavorite ? Icons.favorite : Icons.favorite_border,
+                          color: isFavorite
+                              ? AppColors.danger
+                              : AppColors.textSecondary,
+                          size: 22,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
@@ -157,6 +168,18 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                           },
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: AppButton(
+                      label: 'Chọn lịch trình',
+                      onPressed: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.addToItinerary,
+                        arguments: destination,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -482,6 +505,40 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _toggleFavorite(
+    DestinationModel destination,
+    bool isFavorite,
+  ) async {
+    final userId = _authService.currentFirebaseUser?.uid;
+    if (userId == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Vui lòng đăng nhập')));
+      return;
+    }
+
+    try {
+      if (isFavorite) {
+        await _favoriteService.removeFavorite(userId, destination.id);
+      } else {
+        await _favoriteService.addFavorite(userId, destination.id);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isFavorite ? 'Đã xóa khỏi yêu thích' : 'Đã thêm vào yêu thích',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể cập nhật yêu thích')),
+      );
+    }
   }
 
   Future<void> _showReportDialog(app_review.ReviewModel review) async {

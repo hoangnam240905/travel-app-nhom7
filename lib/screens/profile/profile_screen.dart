@@ -30,7 +30,11 @@ class ProfileScreen extends StatelessWidget {
             child: Container(
               color: AppColors.surface,
               padding: EdgeInsets.fromLTRB(
-                  20, MediaQuery.of(context).padding.top + 12, 20, 16),
+                20,
+                MediaQuery.of(context).padding.top + 12,
+                20,
+                16,
+              ),
               child: Row(
                 children: [
                   Expanded(
@@ -49,8 +53,11 @@ class ProfileScreen extends StatelessWidget {
                     child: CircleAvatar(
                       radius: 20,
                       backgroundColor: AppColors.primarySurface,
-                      child: const Icon(Icons.person_rounded,
-                          color: AppColors.primary, size: 22),
+                      child: const Icon(
+                        Icons.person_rounded,
+                        color: AppColors.primary,
+                        size: 22,
+                      ),
                     ),
                   ),
                 ],
@@ -62,8 +69,7 @@ class ProfileScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: Container(
               color: AppColors.surface,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Column(
                 children: [
                   Stack(
@@ -71,15 +77,20 @@ class ProfileScreen extends StatelessWidget {
                       const CircleAvatar(
                         radius: 56,
                         backgroundColor: AppColors.primarySurface,
-                        child: Icon(Icons.person_rounded,
-                            size: 60, color: AppColors.primary),
+                        child: Icon(
+                          Icons.person_rounded,
+                          size: 60,
+                          color: AppColors.primary,
+                        ),
                       ),
                       Positioned(
                         bottom: 2,
                         right: 2,
                         child: GestureDetector(
                           onTap: () => Navigator.pushNamed(
-                              context, AppRoutes.editProfile),
+                            context,
+                            AppRoutes.editProfile,
+                          ),
                           child: Container(
                             width: 28,
                             height: 28,
@@ -87,10 +98,15 @@ class ProfileScreen extends StatelessWidget {
                               color: AppColors.primary,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                  color: AppColors.surface, width: 2),
+                                color: AppColors.surface,
+                                width: 2,
+                              ),
                             ),
-                            child: const Icon(Icons.edit_rounded,
-                                color: AppColors.textWhite, size: 14),
+                            child: const Icon(
+                              Icons.edit_rounded,
+                              color: AppColors.textWhite,
+                              size: 14,
+                            ),
                           ),
                         ),
                       ),
@@ -99,9 +115,12 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   Text(_mockUser.fullName, style: AppTextStyles.headlineLarge),
                   const SizedBox(height: 4),
-                  Text(_mockUser.bio,
-                      style: AppTextStyles.bodyMedium
-                          .copyWith(color: AppColors.textSecondary)),
+                  Text(
+                    _mockUser.bio,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   // Stats
                   Container(
@@ -114,18 +133,27 @@ class ProfileScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         _StatItem(
-                            value: _mockUser.reviewCount.toString(),
-                            label: 'ĐÁNH GIÁ'),
+                          value: _mockUser.reviewCount.toString(),
+                          label: 'ĐÁNH GIÁ',
+                        ),
                         Container(
-                            width: 1, height: 40, color: AppColors.divider),
+                          width: 1,
+                          height: 40,
+                          color: AppColors.divider,
+                        ),
                         _StatItem(
-                            value: _mockUser.checkInCount.toString(),
-                            label: 'CHECK-IN'),
+                          value: _mockUser.checkInCount.toString(),
+                          label: 'CHECK-IN',
+                        ),
                         Container(
-                            width: 1, height: 40, color: AppColors.divider),
+                          width: 1,
+                          height: 40,
+                          color: AppColors.divider,
+                        ),
                         _StatItem(
-                            value: _mockUser.likeCount.toString(),
-                            label: 'LƯỢT THÍCH'),
+                          value: _mockUser.likeCount.toString(),
+                          label: 'LƯỢT THÍCH',
+                        ),
                       ],
                     ),
                   ),
@@ -163,17 +191,26 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const Divider(height: 0, indent: 60),
                   _MenuItem(
+                    icon: Icons.route_outlined,
+                    label: 'Lịch trình của tôi',
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.itineraryList),
+                  ),
+                  const Divider(height: 0, indent: 60),
+                  _MenuItem(
                     icon: Icons.admin_panel_settings_outlined,
                     label: '[Test] Vào Admin',
                     iconColor: AppColors.secondary,
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.adminDashboard),
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.adminDashboard),
                   ),
                   const Divider(height: 0, indent: 60),
                   _MenuItem(
                     icon: Icons.support_agent_outlined,
                     label: '[Test] Vào Staff',
                     iconColor: AppColors.primary,
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.staffHome),
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.staffHome),
                   ),
                   const Divider(height: 0, indent: 60),
                   _MenuItem(
@@ -245,14 +282,16 @@ class ProfileScreen extends StatelessWidget {
                           children: [
                             Text(
                               'Hành trình của bạn',
-                              style: AppTextStyles.headlineMedium
-                                  .copyWith(color: AppColors.textWhite),
+                              style: AppTextStyles.headlineMedium.copyWith(
+                                color: AppColors.textWhite,
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Text(
                               'Bạn đã khám phá 5/63 tỉnh thành Việt Nam.\nTiếp tục hành trình nhé!',
                               style: AppTextStyles.bodySmall.copyWith(
-                                  color: AppColors.textWhite.withOpacity(0.85)),
+                                color: AppColors.textWhite.withOpacity(0.85),
+                              ),
                             ),
                           ],
                         ),
@@ -264,8 +303,7 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           SliverToBoxAdapter(
-            child:
-                SizedBox(height: 20 + MediaQuery.of(context).padding.bottom),
+            child: SizedBox(height: 20 + MediaQuery.of(context).padding.bottom),
           ),
         ],
       ),
@@ -282,22 +320,30 @@ class ProfileScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Hủy',
-                style: TextStyle(color: AppColors.textSecondary)),
+            child: const Text(
+              'Hủy',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.danger,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             onPressed: () {
               Navigator.pop(ctx);
               Navigator.pushNamedAndRemoveUntil(
-                  context, AppRoutes.splash, (r) => false);
+                context,
+                AppRoutes.splash,
+                (r) => false,
+              );
             },
-            child: const Text('Đăng xuất',
-                style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Đăng xuất',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -314,9 +360,13 @@ class _StatItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(value,
-            style: AppTextStyles.headlineLarge.copyWith(
-                color: AppColors.primary, fontSize: 22)),
+        Text(
+          value,
+          style: AppTextStyles.headlineLarge.copyWith(
+            color: AppColors.primary,
+            fontSize: 22,
+          ),
+        ),
         const SizedBox(height: 4),
         Text(label, style: AppTextStyles.labelSmall),
       ],
@@ -361,8 +411,11 @@ class _MenuItem extends StatelessWidget {
                 color: (iconColor ?? AppColors.primary).withOpacity(0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon,
-                  color: iconColor ?? AppColors.primary, size: 20),
+              child: Icon(
+                icon,
+                color: iconColor ?? AppColors.primary,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -375,9 +428,11 @@ class _MenuItem extends StatelessWidget {
               ),
             ),
             if (showArrow)
-              Icon(Icons.arrow_forward_ios_rounded,
-                  size: 16,
-                  color: arrowColor ?? AppColors.textSecondary),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: arrowColor ?? AppColors.textSecondary,
+              ),
           ],
         ),
       ),
