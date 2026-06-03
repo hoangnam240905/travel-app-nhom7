@@ -76,6 +76,9 @@ class ReportService {
   }) async {
     final reviewService = ReviewService(firestore: _firestore);
     final review = await reviewService.getReviewById(report.reviewId);
+    if (review == null) {
+      throw Exception('Không tìm thấy review bị báo cáo');
+    }
     final batch = _firestore.batch();
     batch.update(_reports.doc(report.id), {
       'status': 'resolved',
@@ -97,6 +100,13 @@ class ReportService {
     required ReportModel report,
     required String handledBy,
   }) async {
+    final review = await ReviewService(
+      firestore: _firestore,
+    ).getReviewById(report.reviewId);
+    if (review == null) {
+      throw Exception('Không tìm thấy review bị báo cáo');
+    }
+
     final batch = _firestore.batch();
     batch.update(_reports.doc(report.id), {
       'status': 'dismissed',

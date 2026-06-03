@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -17,6 +18,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
+  final _authService = AuthService();
   bool _isLoading = false;
 
   @override
@@ -30,11 +32,44 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void _onRegister() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 800));
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-    Navigator.pushNamed(context, AppRoutes.otpVerification,
-        arguments: _emailCtrl.text);
+    try {
+      final credential = await _authService.registerWithEmailPassword(
+        _emailCtrl.text,
+        _passCtrl.text,
+      );
+      final uid = credential.user?.uid;
+      if (uid == null) throw Exception('Không thể tạo tài khoản');
+
+      await _authService.createUserProfile(
+        uid: uid,
+        email: credential.user?.email ?? _emailCtrl.text,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đăng ký thành công')));
+      Navigator.pushReplacementNamed(context, AppRoutes.main);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_messageFrom(e))));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  String _messageFrom(Object error) {
+    final text = error.toString();
+    if (text.contains('email-already-in-use')) {
+      return 'Email này đã được đăng ký';
+    }
+    if (text.contains('invalid-email')) return 'Email không hợp lệ';
+    if (text.contains('weak-password')) return 'Mật khẩu quá yếu';
+    return text.startsWith('Exception: ')
+        ? text.replaceFirst('Exception: ', '')
+        : 'Không thể đăng ký. Vui lòng thử lại.';
   }
 
   @override
@@ -59,12 +94,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                              color: Colors.black.withOpacity(0.06),
-                              blurRadius: 6)
+                            color: Colors.black.withOpacity(0.06),
+                            blurRadius: 6,
+                          ),
                         ],
                       ),
-                      child: const Icon(Icons.arrow_back_rounded,
-                          color: AppColors.textPrimary, size: 20),
+                      child: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: AppColors.textPrimary,
+                        size: 20,
+                      ),
                     ),
                   ),
                 ],
@@ -80,14 +119,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 8),
-                      Text('Tạo tài khoản',
-                          style: AppTextStyles.displayMedium
-                              .copyWith(color: AppColors.primary)),
+                      Text(
+                        'Tạo tài khoản',
+                        style: AppTextStyles.displayMedium.copyWith(
+                          color: AppColors.primary,
+                        ),
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         'Bắt đầu hành trình khám phá cùng The Curator.',
-                        style: AppTextStyles.bodyMedium
-                            .copyWith(color: AppColors.textSecondary),
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 32),
 
@@ -95,10 +138,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hint: 'Email hoặc Số điện thoại',
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
-                        prefixIcon: const Icon(Icons.mail_outline_rounded,
-                            color: AppColors.textSecondary, size: 20),
-                        validator: (v) =>
-                            (v == null || v.isEmpty) ? 'Vui lòng nhập email' : null,
+                        prefixIcon: const Icon(
+                          Icons.mail_outline_rounded,
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
+                        validator: (v) => (v == null || v.isEmpty)
+                            ? 'Vui lòng nhập email'
+                            : null,
                       ),
                       const SizedBox(height: 16),
 
@@ -106,8 +153,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hint: 'Mật khẩu',
                         controller: _passCtrl,
                         isPassword: true,
-                        prefixIcon: const Icon(Icons.lock_outline_rounded,
-                            color: AppColors.textSecondary, size: 20),
+                        prefixIcon: const Icon(
+                          Icons.lock_outline_rounded,
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
                         validator: (v) => (v == null || v.length < 6)
                             ? 'Mật khẩu tối thiểu 6 ký tự'
                             : null,
@@ -118,11 +168,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hint: 'Xác nhận mật khẩu',
                         controller: _confirmCtrl,
                         isPassword: true,
-                        prefixIcon: const Icon(Icons.lock_reset_outlined,
-                            color: AppColors.textSecondary, size: 20),
-                        validator: (v) => v != _passCtrl.text
-                            ? 'Mật khẩu không khớp'
-                            : null,
+                        prefixIcon: const Icon(
+                          Icons.lock_reset_outlined,
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
+                        validator: (v) =>
+                            v != _passCtrl.text ? 'Mật khẩu không khớp' : null,
                       ),
                       const SizedBox(height: 32),
 
@@ -137,10 +189,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         children: [
                           const Expanded(child: Divider()),
                           Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text('Hoặc đăng ký bằng',
-                                style: AppTextStyles.labelMedium),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              'Hoặc đăng ký bằng',
+                              style: AppTextStyles.labelMedium,
+                            ),
                           ),
                           const Expanded(child: Divider()),
                         ],
@@ -164,8 +217,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           const SizedBox(width: 20),
                           _SocialCircle(
                             color: const Color(0xFF1877F2),
-                            child: const Icon(Icons.facebook_rounded,
-                                color: Colors.white, size: 26),
+                            child: const Icon(
+                              Icons.facebook_rounded,
+                              color: Colors.white,
+                              size: 26,
+                            ),
                             onTap: () {},
                           ),
                         ],
@@ -176,16 +232,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: RichText(
                           text: TextSpan(
                             text: 'Đã có tài khoản? ',
-                            style: AppTextStyles.bodyMedium
-                                .copyWith(color: AppColors.textSecondary),
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
                             children: [
                               WidgetSpan(
                                 child: GestureDetector(
-                                  onTap: () =>
-                                      Navigator.pushReplacementNamed(
-                                          context, AppRoutes.login),
-                                  child: Text('Đăng nhập ngay',
-                                      style: AppTextStyles.link),
+                                  onTap: () => Navigator.pushReplacementNamed(
+                                    context,
+                                    AppRoutes.login,
+                                  ),
+                                  child: Text(
+                                    'Đăng nhập ngay',
+                                    style: AppTextStyles.link,
+                                  ),
                                 ),
                               ),
                             ],
@@ -223,12 +283,9 @@ class _SocialCircle extends StatelessWidget {
           color: color ?? AppColors.surface,
           shape: BoxShape.circle,
           boxShadow: [
-            BoxShadow(
-                color: Colors.black.withOpacity(0.08), blurRadius: 8)
+            BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 8),
           ],
-          border: color == null
-              ? Border.all(color: AppColors.border)
-              : null,
+          border: color == null ? Border.all(color: AppColors.border) : null,
         ),
         child: Center(child: child),
       ),

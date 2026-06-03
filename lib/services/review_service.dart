@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/destination_model.dart' hide ReviewModel;
+import '../models/notification_model.dart';
 import '../models/review_model.dart';
 import '../models/user_model.dart';
 import 'banned_word_service.dart';
+import 'notification_service.dart';
 
 class ReviewService {
   ReviewService({
@@ -148,6 +150,18 @@ class ReviewService {
       'updatedAt': FieldValue.serverTimestamp(),
     });
     if (review != null) await updateDestinationRating(review.destinationId);
+    if (review != null && review.userId.isNotEmpty) {
+      try {
+        await NotificationService(firestore: _firestore).createNotification(
+          receiverId: review.userId,
+          title: 'Đánh giá của bạn đã bị ẩn',
+          body: review.destinationName.isEmpty
+              ? 'Đánh giá của bạn đã bị ẩn sau khi được kiểm duyệt.'
+              : 'Đánh giá của bạn tại ${review.destinationName} đã bị ẩn sau khi được kiểm duyệt.',
+          type: NotificationType.review,
+        );
+      } catch (_) {}
+    }
   }
 
   Future<void> restoreReview(String reviewId) async {
@@ -164,14 +178,37 @@ class ReviewService {
   Future<void> replyReviewAsAdmin(
     String reviewId,
     String reply,
-    String adminId,
-  ) {
-    return _reviews.doc(reviewId).update({
-      'reply': reply.trim(),
+    String adminId, {
+    String adminName = '',
+  }) async {
+    final trimmedReply = reply.trim();
+    if (trimmedReply.isEmpty) {
+      throw Exception('Vui lòng nhập nội dung phản hồi');
+    }
+
+    final review = await getReviewById(reviewId);
+    if (review == null) throw Exception('Không tìm thấy đánh giá');
+
+    await _reviews.doc(reviewId).update({
+      'reply': trimmedReply,
       'repliedBy': adminId,
+      'repliedByName': adminName.trim(),
       'repliedAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
+
+    if (review.userId.isNotEmpty) {
+      try {
+        await NotificationService(firestore: _firestore).createNotification(
+          receiverId: review.userId,
+          title: 'Admin đã phản hồi đánh giá của bạn',
+          body: review.destinationName.isEmpty
+              ? 'Đánh giá của bạn đã nhận được phản hồi từ quản trị viên.'
+              : 'Đánh giá của bạn tại ${review.destinationName} đã nhận được phản hồi từ quản trị viên.',
+          type: NotificationType.review,
+        );
+      } catch (_) {}
+    }
   }
 
   Future<void> updateDestinationRating(String destinationId) async {

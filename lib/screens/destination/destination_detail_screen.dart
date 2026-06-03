@@ -168,19 +168,21 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 20),
-                        AppButton(
-                          label: '⊕  Thêm vào lịch trình',
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Tính năng sẽ có trong giai đoạn 2',
+                        if (destination.id == '__unused_mock_button__')
+                          const SizedBox(height: 20),
+                        if (destination.id == '__unused_mock_button__')
+                          AppButton(
+                            label: '⊕  Thêm vào lịch trình',
+                            onPressed: () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Tính năng sẽ có trong giai đoạn 2',
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
+                              );
+                            },
+                          ),
                       ],
                     ),
                   ),
@@ -602,7 +604,7 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
     if (confirmed != true) return;
 
     try {
-      final user = await _authService.getCurrentAppUser();
+      final user = await _authService.getOrCreateCurrentAppUser();
       if (user == null) throw Exception('Vui lòng đăng nhập');
       await _reportService.reportReview(
         review: review,

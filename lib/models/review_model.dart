@@ -15,6 +15,7 @@ class ReviewModel {
   final int reportCount;
   final String reply;
   final String repliedBy;
+  final String repliedByName;
   final DateTime? repliedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -37,6 +38,7 @@ class ReviewModel {
     this.reportCount = 0,
     this.reply = '',
     this.repliedBy = '',
+    this.repliedByName = '',
     this.repliedAt,
     this.createdAt,
     this.updatedAt,
@@ -68,6 +70,7 @@ class ReviewModel {
       reportCount: _intFrom(data['reportCount']),
       reply: _stringFrom(data['reply']),
       repliedBy: _stringFrom(data['repliedBy']),
+      repliedByName: _stringFrom(data['repliedByName']),
       repliedAt: _dateTimeFrom(data['repliedAt']),
       createdAt: createdAt,
       updatedAt: _dateTimeFrom(data['updatedAt']),
@@ -92,6 +95,7 @@ class ReviewModel {
       'reportCount': reportCount,
       'reply': reply,
       'repliedBy': repliedBy,
+      'repliedByName': repliedByName,
       'repliedAt': repliedAt == null ? null : Timestamp.fromDate(repliedAt!),
       'createdAt': createdAt == null
           ? FieldValue.serverTimestamp()

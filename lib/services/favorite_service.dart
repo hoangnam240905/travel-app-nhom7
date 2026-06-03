@@ -11,63 +11,21 @@ class FavoriteService {
   CollectionReference<Map<String, dynamic>> get _favorites =>
       _firestore.collection('favorites');
 
-  CollectionReference<Map<String, dynamic>> get _destinations =>
-      _firestore.collection('destinations');
-
   String favoriteId(String userId, String destinationId) =>
       '${userId}_$destinationId';
 
   Future<void> addFavorite(String userId, String destinationId) async {
     final id = favoriteId(userId, destinationId);
-    final favoriteRef = _favorites.doc(id);
-    final destinationRef = _destinations.doc(destinationId);
-
-    await _firestore.runTransaction((transaction) async {
-      final favoriteDoc = await transaction.get(favoriteRef);
-      if (favoriteDoc.exists) return;
-
-      transaction.set(favoriteRef, {
-        'favoriteId': id,
-        'userId': userId,
-        'destinationId': destinationId,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-
-      final destinationDoc = await transaction.get(destinationRef);
-      if (destinationDoc.exists) {
-        final data = destinationDoc.data();
-        final current = data?['favoriteCount'];
-        if (current is num) {
-          transaction.update(destinationRef, {
-            'favoriteCount': current.toInt() + 1,
-          });
-        }
-      }
-    });
+    await _favorites.doc(id).set({
+      'favoriteId': id,
+      'userId': userId,
+      'destinationId': destinationId,
+      'createdAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
-  Future<void> removeFavorite(String userId, String destinationId) async {
-    final id = favoriteId(userId, destinationId);
-    final favoriteRef = _favorites.doc(id);
-    final destinationRef = _destinations.doc(destinationId);
-
-    await _firestore.runTransaction((transaction) async {
-      final favoriteDoc = await transaction.get(favoriteRef);
-      if (!favoriteDoc.exists) return;
-
-      transaction.delete(favoriteRef);
-
-      final destinationDoc = await transaction.get(destinationRef);
-      if (destinationDoc.exists) {
-        final data = destinationDoc.data();
-        final current = data?['favoriteCount'];
-        if (current is num) {
-          transaction.update(destinationRef, {
-            'favoriteCount': (current.toInt() - 1).clamp(0, 1 << 31),
-          });
-        }
-      }
-    });
+  Future<void> removeFavorite(String userId, String destinationId) {
+    return _favorites.doc(favoriteId(userId, destinationId)).delete();
   }
 
   Future<bool> isFavorite(String userId, String destinationId) async {
@@ -76,15 +34,14 @@ class FavoriteService {
   }
 
   Stream<List<String>> getFavoriteDestinationIds(String userId) {
-    return _favorites
-        .where('userId', isEqualTo: userId)
-        .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
-              .map((doc) => doc.data()['destinationId']?.toString() ?? '')
-              .where((id) => id.isNotEmpty)
-              .toList(),
-        );
+    return _favorites.where('userId', isEqualTo: userId).snapshots().map((
+      snapshot,
+    ) {
+      return snapshot.docs
+          .map((doc) => doc.data()['destinationId']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+    });
   }
 
   Stream<List<DestinationModel>> getMyFavoriteDestinations(String userId) {
@@ -93,7 +50,7 @@ class FavoriteService {
 
       final destinations = <DestinationModel>[];
       for (final id in ids) {
-        final doc = await _destinations.doc(id).get();
+        final doc = await _firestore.collection('destinations').doc(id).get();
         if (!doc.exists) continue;
         final destination = DestinationModel.fromFirestore(doc);
         if (destination.status == 'published') {

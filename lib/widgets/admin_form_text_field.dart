@@ -11,6 +11,8 @@ class AdminFormTextField extends StatelessWidget {
   final Widget? suffixIcon;
   final String? Function(String?)? validator;
   final ValueChanged<String>? onChanged;
+  final bool readOnly;
+  final VoidCallback? onTap;
 
   const AdminFormTextField({
     super.key,
@@ -22,6 +24,8 @@ class AdminFormTextField extends StatelessWidget {
     this.suffixIcon,
     this.validator,
     this.onChanged,
+    this.readOnly = false,
+    this.onTap,
   });
 
   @override
@@ -38,6 +42,8 @@ class AdminFormTextField extends StatelessWidget {
           style: AppTextStyles.bodyLarge,
           validator: validator,
           onChanged: onChanged,
+          readOnly: readOnly,
+          onTap: onTap,
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AppTextStyles.bodyLarge.copyWith(

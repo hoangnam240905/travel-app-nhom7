@@ -23,14 +23,90 @@ class AuthService {
     );
   }
 
+  Future<UserCredential> registerWithEmailPassword(
+    String email,
+    String password,
+  ) {
+    return _auth.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+  }
+
   Future<void> signOut() {
     return _auth.signOut();
   }
 
-  Future<UserModel?> getCurrentAppUser() {
+  Future<UserModel?> getCurrentAppUser() async {
     final user = currentFirebaseUser;
-    if (user == null) return Future.value(null);
+    if (user == null) return null;
+
+    final byUid = await getUserByUid(user.uid);
+    if (byUid != null) return byUid;
+
+    final email = user.email;
+    if (email == null || email.trim().isEmpty) return null;
+    return getUserByEmail(email);
+  }
+
+  Future<UserModel?> getOrCreateCurrentAppUser() async {
+    final user = currentFirebaseUser;
+    if (user == null) return null;
+
+    final existing = await getUserByUid(user.uid);
+    if (existing != null) return existing;
+
+    final email = user.email?.trim().toLowerCase() ?? '';
+    if (email.isNotEmpty) {
+      final byEmail = await getUserByEmail(email);
+      if (byEmail != null) return byEmail;
+    }
+
+    final displayName = user.displayName?.trim() ?? '';
+    final userRef = _firestore.collection('users').doc(user.uid);
+    await userRef.set({
+      'id': user.uid,
+      'fullName': displayName.isNotEmpty ? displayName : email.split('@').first,
+      'email': email,
+      'phone': user.phoneNumber ?? '',
+      'avatarUrl': user.photoURL ?? '',
+      'bio': '',
+      'reviewCount': 0,
+      'checkInCount': 0,
+      'likeCount': 0,
+      'role': 'user',
+      'status': 'active',
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
     return getUserByUid(user.uid);
+  }
+
+  Future<void> createUserProfile({
+    required String uid,
+    required String email,
+    String fullName = '',
+    String phone = '',
+  }) {
+    final normalizedEmail = email.trim().toLowerCase();
+    return _firestore.collection('users').doc(uid).set({
+      'id': uid,
+      'fullName': fullName.trim().isNotEmpty
+          ? fullName.trim()
+          : normalizedEmail.split('@').first,
+      'email': normalizedEmail,
+      'phone': phone.trim(),
+      'avatarUrl': '',
+      'bio': '',
+      'reviewCount': 0,
+      'checkInCount': 0,
+      'likeCount': 0,
+      'role': 'user',
+      'status': 'active',
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   Future<UserModel?> getUserByUid(String uid) async {

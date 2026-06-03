@@ -35,7 +35,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     setState(() => _isSaving = true);
 
     try {
-      final user = await _authService.getCurrentAppUser();
+      final user = await _authService.getOrCreateCurrentAppUser();
       if (user == null) {
         throw Exception('Vui lòng đăng nhập để viết đánh giá');
       }

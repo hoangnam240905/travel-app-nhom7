@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/report_model.dart';
+import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/report_service.dart';
 import '../../widgets/admin_action_button.dart';
@@ -22,23 +23,34 @@ class _AdminReportDetailScreenState extends State<AdminReportDetailScreen> {
   bool _isResolving = false;
   bool _isDismissing = false;
 
+  Future<UserModel> _requireModerator() async {
+    final user = await _authService.getCurrentAppUser();
+    if (user == null) throw Exception('Vui lòng đăng nhập bằng admin/staff');
+    final role = user.role.trim().toLowerCase();
+    if (role != 'admin' && role != 'staff') {
+      throw Exception('Tài khoản không có quyền xử lý báo cáo');
+    }
+    return user;
+  }
+
   Future<void> _resolve(ReportModel report) async {
     setState(() => _isResolving = true);
     try {
+      final moderator = await _requireModerator();
       await _reportService.resolveReport(
         report: report,
-        handledBy: _authService.currentFirebaseUser?.uid ?? '',
+        handledBy: moderator.id,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Đã ẩn review vi phạm')));
       Navigator.pop(context);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Không thể xử lý báo cáo')));
+      ).showSnackBar(SnackBar(content: Text(_messageFrom(e))));
     } finally {
       if (mounted) setState(() => _isResolving = false);
     }
@@ -47,23 +59,31 @@ class _AdminReportDetailScreenState extends State<AdminReportDetailScreen> {
   Future<void> _dismiss(ReportModel report) async {
     setState(() => _isDismissing = true);
     try {
+      final moderator = await _requireModerator();
       await _reportService.dismissReport(
         report: report,
-        handledBy: _authService.currentFirebaseUser?.uid ?? '',
+        handledBy: moderator.id,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Đã bỏ qua báo cáo')));
       Navigator.pop(context);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Không thể bỏ qua báo cáo')));
+      ).showSnackBar(SnackBar(content: Text(_messageFrom(e))));
     } finally {
       if (mounted) setState(() => _isDismissing = false);
     }
+  }
+
+  String _messageFrom(Object error) {
+    final text = error.toString();
+    return text.startsWith('Exception: ')
+        ? text.replaceFirst('Exception: ', '')
+        : 'Không thể xử lý báo cáo';
   }
 
   @override
@@ -109,9 +129,11 @@ class _AdminReportDetailScreenState extends State<AdminReportDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Mã BC: ${report.id}',
-                        style: AppTextStyles.labelLarge,
+                      Expanded(
+                        child: Text(
+                          'Mã BC: ${report.id}',
+                          style: AppTextStyles.labelLarge,
+                        ),
                       ),
                       Text(
                         DateFormat('dd/MM/yyyy HH:mm').format(report.createdAt),

@@ -72,6 +72,39 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
   String? _required(String? value) =>
       value == null || value.trim().isEmpty ? 'Vui lòng nhập thông tin' : null;
 
+  Future<void> _pickDate(TextEditingController controller) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 3),
+    );
+    if (picked == null) return;
+    controller.text =
+        '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
+    _updateDurationFromDates();
+  }
+
+  void _updateDurationFromDates() {
+    final start = _parseDate(_startDateCtrl.text);
+    final end = _parseDate(_endDateCtrl.text);
+    if (start == null || end == null) return;
+    final days = end.difference(start).inDays + 1;
+    if (days <= 0) return;
+    _durationCtrl.text = days == 1 ? '1 ngày' : '$days ngày ${days - 1} đêm';
+  }
+
+  DateTime? _parseDate(String value) {
+    final parts = value.split('/');
+    if (parts.length != 3) return null;
+    final day = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final year = int.tryParse(parts[2]);
+    if (day == null || month == null || year == null) return null;
+    return DateTime(year, month, day);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -115,6 +148,9 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
                       label: 'Ngày bắt đầu',
                       hint: 'VD: 10/06/2026',
                       controller: _startDateCtrl,
+                      readOnly: true,
+                      suffixIcon: const Icon(Icons.calendar_month_outlined),
+                      onTap: () => _pickDate(_startDateCtrl),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -123,6 +159,9 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
                       label: 'Ngày kết thúc',
                       hint: 'VD: 12/06/2026',
                       controller: _endDateCtrl,
+                      readOnly: true,
+                      suffixIcon: const Icon(Icons.calendar_month_outlined),
+                      onTap: () => _pickDate(_endDateCtrl),
                     ),
                   ),
                 ],

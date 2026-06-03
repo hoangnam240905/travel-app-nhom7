@@ -64,6 +64,33 @@ class ReviewManagementItem extends StatelessWidget {
           Text(review.timeAgo, style: AppTextStyles.caption),
           const SizedBox(height: 8),
           Text(review.comment, style: AppTextStyles.bodyMedium),
+          if (review.reply.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.primarySurface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    review.repliedByName.isNotEmpty
+                        ? 'Phản hồi bởi ${review.repliedByName}'
+                        : 'Phản hồi của admin',
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(review.reply, style: AppTextStyles.bodySmall),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
