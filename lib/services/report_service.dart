@@ -1,8 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/report_model.dart';
+import '../models/notification_model.dart';
 import '../models/review_model.dart';
 import '../models/user_model.dart';
+import 'notification_service.dart';
 import 'review_service.dart';
 
 class ReportService {
@@ -72,6 +74,8 @@ class ReportService {
     required ReportModel report,
     required String handledBy,
   }) async {
+    final reviewService = ReviewService(firestore: _firestore);
+    final review = await reviewService.getReviewById(report.reviewId);
     final batch = _firestore.batch();
     batch.update(_reports.doc(report.id), {
       'status': 'resolved',
@@ -85,9 +89,8 @@ class ReportService {
       'updatedAt': FieldValue.serverTimestamp(),
     });
     await batch.commit();
-    await ReviewService(
-      firestore: _firestore,
-    ).updateDestinationRating(report.destinationId);
+    await reviewService.updateDestinationRating(report.destinationId);
+    await _notifyAfterResolve(report: report, review: review);
   }
 
   Future<void> dismissReport({
@@ -108,5 +111,47 @@ class ReportService {
     await ReviewService(
       firestore: _firestore,
     ).updateDestinationRating(report.destinationId);
+    await _notifyReportHandled(report);
+  }
+
+  Future<void> _notifyAfterResolve({
+    required ReportModel report,
+    required ReviewModel? review,
+  }) async {
+    final notificationService = NotificationService(firestore: _firestore);
+
+    if (review != null && review.userId.isNotEmpty) {
+      try {
+        await notificationService.createNotification(
+          receiverId: review.userId,
+          title: 'Đánh giá của bạn đã bị ẩn',
+          body: report.destinationName.isEmpty
+              ? 'Đánh giá của bạn đã bị ẩn sau khi được kiểm duyệt.'
+              : 'Đánh giá của bạn tại ${report.destinationName} đã bị ẩn sau khi được kiểm duyệt.',
+          type: NotificationType.review,
+        );
+      } catch (_) {
+        // Notification failure should not block report moderation.
+      }
+    }
+
+    await _notifyReportHandled(report);
+  }
+
+  Future<void> _notifyReportHandled(ReportModel report) async {
+    if (report.reporterId.isEmpty) return;
+
+    try {
+      await NotificationService(firestore: _firestore).createNotification(
+        receiverId: report.reporterId,
+        title: 'Báo cáo đã được xử lý',
+        body: report.destinationName.isEmpty
+            ? 'Báo cáo của bạn đã được đội ngũ quản trị xem xét.'
+            : 'Báo cáo của bạn về ${report.destinationName} đã được đội ngũ quản trị xem xét.',
+        type: NotificationType.report,
+      );
+    } catch (_) {
+      // Notification failure should not block report moderation.
+    }
   }
 }

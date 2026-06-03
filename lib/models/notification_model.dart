@@ -1,33 +1,123 @@
-enum NotificationType { like, trip, suggestion, system }
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+enum NotificationType {
+  like,
+  trip,
+  suggestion,
+  review,
+  report,
+  account,
+  system,
+}
 
 class NotificationModel {
   final String id;
+  final String notificationId;
+  final String receiverId;
   final String title;
   final String body;
   final String timeAgo;
   final NotificationType type;
   final bool isRead;
   final String? imageUrl;
+  final DateTime? createdAt;
 
   const NotificationModel({
     required this.id,
+    String? notificationId,
+    this.receiverId = '',
     required this.title,
     required this.body,
-    required this.timeAgo,
-    required this.type,
+    String? timeAgo,
+    this.type = NotificationType.system,
     this.isRead = false,
-    this.imageUrl,
-  });
+    this.imageUrl = '',
+    this.createdAt,
+  }) : notificationId = notificationId ?? id,
+       timeAgo = timeAgo ?? '';
 
-  NotificationModel copyWith({bool? isRead}) {
+  factory NotificationModel.fromFirestore(DocumentSnapshot doc) {
+    final rawData = doc.data();
+    final data = rawData is Map<String, dynamic>
+        ? rawData
+        : <String, dynamic>{};
+    final createdAt = _dateTimeFrom(data['createdAt']);
+
+    return NotificationModel(
+      id: doc.id,
+      notificationId: _stringFrom(data['notificationId'], fallback: doc.id),
+      receiverId: _stringFrom(data['receiverId']),
+      title: _stringFrom(data['title'], fallback: 'Thông báo'),
+      body: _stringFrom(data['body']),
+      type: _typeFrom(data['type']),
+      isRead: data['isRead'] == true || data['read'] == true,
+      imageUrl: _stringFrom(data['imageUrl']),
+      createdAt: createdAt,
+      timeAgo: _timeAgo(createdAt),
+    );
+  }
+
+  Map<String, dynamic> toFirestore() {
+    return {
+      'notificationId': notificationId,
+      'receiverId': receiverId,
+      'title': title,
+      'body': body,
+      'type': type.name,
+      'isRead': isRead,
+      'imageUrl': imageUrl ?? '',
+      'createdAt': createdAt == null
+          ? FieldValue.serverTimestamp()
+          : Timestamp.fromDate(createdAt!),
+    };
+  }
+
+  NotificationModel copyWith({
+    bool? isRead,
+    String? title,
+    String? body,
+    String? imageUrl,
+  }) {
     return NotificationModel(
       id: id,
-      title: title,
-      body: body,
+      notificationId: notificationId,
+      receiverId: receiverId,
+      title: title ?? this.title,
+      body: body ?? this.body,
       timeAgo: timeAgo,
       type: type,
       isRead: isRead ?? this.isRead,
-      imageUrl: imageUrl,
+      imageUrl: imageUrl ?? this.imageUrl,
+      createdAt: createdAt,
     );
+  }
+
+  static NotificationType _typeFrom(dynamic value) {
+    final raw = _stringFrom(value, fallback: 'system').toLowerCase();
+    return NotificationType.values.firstWhere(
+      (type) => type.name == raw,
+      orElse: () => NotificationType.system,
+    );
+  }
+
+  static String _stringFrom(dynamic value, {String fallback = ''}) {
+    return value == null ? fallback : value.toString();
+  }
+
+  static DateTime? _dateTimeFrom(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
+  }
+
+  static String _timeAgo(DateTime? value) {
+    if (value == null) return '';
+    final diff = DateTime.now().difference(value);
+    if (diff.inMinutes < 1) return 'Vừa xong';
+    if (diff.inHours < 1) return '${diff.inMinutes} phút trước';
+    if (diff.inDays < 1) return '${diff.inHours} giờ trước';
+    if (diff.inDays < 30) return '${diff.inDays} ngày trước';
+    if (diff.inDays < 365) return '${(diff.inDays / 30).floor()} tháng trước';
+    return '${(diff.inDays / 365).floor()} năm trước';
   }
 }
