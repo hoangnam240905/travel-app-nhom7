@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
-import '../../widgets/admin_form_text_field.dart';
+import '../../services/user_service.dart';
 import '../../widgets/admin_action_button.dart';
+import '../../widgets/admin_form_text_field.dart';
 
 class AdminAddStaffScreen extends StatefulWidget {
   const AdminAddStaffScreen({super.key});
@@ -13,6 +15,66 @@ class AdminAddStaffScreen extends StatefulWidget {
 
 class _AdminAddStaffScreenState extends State<AdminAddStaffScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _uidCtrl = TextEditingController();
+  final _fullNameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _userService = UserService();
+  bool _isSaving = false;
+
+  @override
+  void dispose() {
+    _uidCtrl.dispose();
+    _fullNameCtrl.dispose();
+    _emailCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _createStaffProfile() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSaving = true);
+
+    try {
+      await _userService.createStaffProfile(
+        uid: _uidCtrl.text,
+        email: _emailCtrl.text,
+        fullName: _fullNameCtrl.text,
+        phone: _phoneCtrl.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đã tạo hồ sơ staff')));
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_messageFrom(e))));
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  String? _required(String? value) {
+    return value == null || value.trim().isEmpty
+        ? 'Vui lòng nhập thông tin'
+        : null;
+  }
+
+  String? _emailValidator(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Vui lòng nhập email';
+    if (!value.contains('@')) return 'Email không hợp lệ';
+    return null;
+  }
+
+  String _messageFrom(Object error) {
+    final text = error.toString();
+    return text.startsWith('Exception: ')
+        ? text.replaceFirst('Exception: ', '')
+        : 'Không thể tạo hồ sơ staff';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +86,10 @@ class _AdminAddStaffScreenState extends State<AdminAddStaffScreen> {
         title: Text('Thêm nhân viên', style: AppTextStyles.appBarTitle),
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textPrimary,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -35,34 +100,44 @@ class _AdminAddStaffScreenState extends State<AdminAddStaffScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Tạo tài khoản Staff mới', style: AppTextStyles.headlineLarge),
+              Text('Tạo hồ sơ Staff', style: AppTextStyles.headlineLarge),
               const SizedBox(height: 8),
-              Text('Tài khoản này sẽ có quyền truy cập vào ứng dụng dành cho nhân viên.', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+              Text(
+                'Trước tiên hãy tạo tài khoản Authentication cho staff trong Firebase Console, sau đó nhập UID Auth tại đây. Cách này không làm mất session admin hiện tại.',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
               const SizedBox(height: 24),
-              
-              const AdminFormTextField(
+              AdminFormTextField(
+                label: 'UID Auth',
+                hint: 'Dán UID tài khoản staff từ Firebase Authentication',
+                controller: _uidCtrl,
+                validator: _required,
+              ),
+              const SizedBox(height: 16),
+              AdminFormTextField(
                 label: 'Họ và tên',
                 hint: 'Nhập họ tên nhân viên',
+                controller: _fullNameCtrl,
+                validator: _required,
               ),
               const SizedBox(height: 16),
-              const AdminFormTextField(
+              AdminFormTextField(
                 label: 'Email',
-                hint: 'Nhập email liên hệ',
+                hint: 'Nhập email staff',
+                controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
+                validator: _emailValidator,
               ),
               const SizedBox(height: 16),
-              const AdminFormTextField(
+              AdminFormTextField(
                 label: 'Số điện thoại',
                 hint: 'Nhập số điện thoại',
+                controller: _phoneCtrl,
                 keyboardType: TextInputType.phone,
               ),
-              const SizedBox(height: 16),
-              const AdminFormTextField(
-                label: 'Mật khẩu khởi tạo',
-                hint: 'Nhập mật khẩu',
-              ),
               const SizedBox(height: 32),
-              
               Row(
                 children: [
                   Expanded(
@@ -75,13 +150,8 @@ class _AdminAddStaffScreenState extends State<AdminAddStaffScreen> {
                   const SizedBox(width: 16),
                   Expanded(
                     child: AdminActionButton(
-                      label: 'Tạo tài khoản',
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Tạo tài khoản nhân viên thành công!')),
-                        );
-                        Navigator.pop(context);
-                      },
+                      label: _isSaving ? 'Đang tạo...' : 'Tạo hồ sơ',
+                      onPressed: _createStaffProfile,
                     ),
                   ),
                 ],

@@ -112,16 +112,27 @@ class _AdminEditDestinationScreenState
     }
   }
 
-  Future<void> _onHide() async {
+  Future<void> _onToggleVisibility() async {
     final dest = _destination;
     if (dest == null) return;
+    final isHidden = dest.status.trim().toLowerCase() == 'hidden';
 
     setState(() => _isHiding = true);
     try {
-      await _destinationService.hideDestination(dest.id);
+      if (isHidden) {
+        await _destinationService.publishDestination(dest.id);
+      } else {
+        await _destinationService.hideDestination(dest.id);
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã ẩn địa danh khỏi danh sách User')),
+        SnackBar(
+          content: Text(
+            isHidden
+                ? 'Đã bỏ ẩn địa danh'
+                : 'Đã ẩn địa danh khỏi danh sách User',
+          ),
+        ),
       );
       Navigator.pop(context);
     } catch (_) {
@@ -301,10 +312,12 @@ class _AdminEditDestinationScreenState
               ),
               const SizedBox(height: 24),
               AdminActionButton(
-                label: 'Ẩn địa danh',
+                label: _destination?.status.trim().toLowerCase() == 'hidden'
+                    ? 'Bỏ ẩn địa danh'
+                    : 'Ẩn địa danh',
                 isPrimary: false,
                 isLoading: _isHiding,
-                onPressed: _onHide,
+                onPressed: _onToggleVisibility,
               ),
               const SizedBox(height: 16),
               Row(

@@ -18,6 +18,8 @@ class DestinationManagementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final status = destination.status.trim().toLowerCase();
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -90,6 +92,11 @@ class DestinationManagementCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  _StatusChip(
+                    label: _statusLabel(status),
+                    color: _statusColor(status),
+                  ),
                 ],
               ),
             ),
@@ -114,6 +121,56 @@ class DestinationManagementCard extends StatelessWidget {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'hidden':
+        return 'Đang ẩn';
+      case 'published':
+        return 'Đang hiển thị';
+      default:
+        return status.isEmpty ? 'Chưa rõ trạng thái' : status;
+    }
+  }
+
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'hidden':
+        return AppColors.warning;
+      case 'published':
+        return AppColors.success;
+      default:
+        return AppColors.textSecondary;
+    }
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _StatusChip({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: AppTextStyles.labelSmall.copyWith(
+            color: color,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );

@@ -11,6 +11,7 @@ import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/otp_verification_screen.dart';
 import 'screens/auth/reset_password_screen.dart';
 import 'screens/main_shell.dart';
+import 'screens/home/home_screen.dart';
 import 'screens/home/search_screen.dart';
 import 'screens/home/search_results_screen.dart';
 import 'screens/destination/destination_detail_screen.dart';
@@ -68,6 +69,7 @@ class MyApp extends StatelessWidget {
         AppRoutes.otpVerification: (context) => const OtpVerificationScreen(),
         AppRoutes.resetPassword: (context) => const ResetPasswordScreen(),
         AppRoutes.main: (context) => const MainShell(),
+        AppRoutes.home: (context) => const HomeScreen(),
         AppRoutes.search: (context) => const SearchScreen(),
         AppRoutes.searchResults: (context) => const SearchResultsScreen(),
         AppRoutes.destinationDetail: (context) =>

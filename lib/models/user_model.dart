@@ -48,6 +48,22 @@ class UserModel {
     );
   }
 
+  Map<String, dynamic> toFirestore() {
+    return {
+      'uid': id,
+      'email': email,
+      'fullName': fullName,
+      'phone': phone,
+      'avatarUrl': avatarUrl,
+      'bio': bio,
+      'reviewCount': reviewCount,
+      'checkInCount': checkInCount,
+      'likeCount': likeCount,
+      'role': role,
+      'status': status,
+    };
+  }
+
   static String _stringFrom(dynamic value, {String fallback = ''}) {
     return value == null ? fallback : value.toString();
   }

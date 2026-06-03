@@ -1,311 +1,277 @@
 import 'package:flutter/material.dart';
+
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/user_model.dart';
-import '../../widgets/app_button.dart';
+import '../../services/auth_service.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  static const _mockUser = UserModel(
-    id: 'u1',
-    fullName: 'Nguyễn Văn A',
-    email: 'nguyenvana@email.com',
-    phone: '0901 234 567',
-    bio: 'Người yêu du lịch & Nhiếp ảnh',
-    reviewCount: 15,
-    checkInCount: 32,
-    likeCount: 120,
-  );
+  static final AuthService _authService = AuthService();
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: CustomScrollView(
-        slivers: [
-          // App bar
-          SliverToBoxAdapter(
-            child: Container(
-              color: AppColors.surface,
-              padding: EdgeInsets.fromLTRB(
-                20,
-                MediaQuery.of(context).padding.top + 12,
-                20,
-                16,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'KHÁM PHÁ VIỆT NAM',
-                      style: AppTextStyles.appBarTitle.copyWith(
-                        letterSpacing: 1.5,
-                        fontSize: 14,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.editProfile),
-                    child: CircleAvatar(
-                      radius: 20,
-                      backgroundColor: AppColors.primarySurface,
-                      child: const Icon(
-                        Icons.person_rounded,
-                        color: AppColors.primary,
-                        size: 22,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+    return StreamBuilder<UserModel?>(
+      stream: _authService.currentAppUserStream(),
+      builder: (context, snapshot) {
+        final firebaseUser = _authService.currentFirebaseUser;
+        final fallbackEmail = firebaseUser?.email ?? '';
+        final user =
+            snapshot.data ??
+            UserModel(
+              id: firebaseUser?.uid ?? '',
+              fullName: fallbackEmail.isNotEmpty
+                  ? fallbackEmail.split('@').first
+                  : 'Người dùng',
+              email: fallbackEmail,
+              phone: firebaseUser?.phoneNumber ?? '',
+            );
 
-          // Profile header
-          SliverToBoxAdapter(
-            child: Container(
-              color: AppColors.surface,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Column(
-                children: [
-                  Stack(
-                    children: [
-                      const CircleAvatar(
-                        radius: 56,
-                        backgroundColor: AppColors.primarySurface,
-                        child: Icon(
-                          Icons.person_rounded,
-                          size: 60,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 2,
-                        right: 2,
-                        child: GestureDetector(
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.editProfile,
-                          ),
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.surface,
-                                width: 2,
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.edit_rounded,
-                              color: AppColors.textWhite,
-                              size: 14,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(_mockUser.fullName, style: AppTextStyles.headlineLarge),
-                  const SizedBox(height: 4),
-                  Text(
-                    _mockUser.bio,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  // Stats
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _StatItem(
-                          value: _mockUser.reviewCount.toString(),
-                          label: 'ĐÁNH GIÁ',
-                        ),
-                        Container(
-                          width: 1,
-                          height: 40,
-                          color: AppColors.divider,
-                        ),
-                        _StatItem(
-                          value: _mockUser.checkInCount.toString(),
-                          label: 'CHECK-IN',
-                        ),
-                        Container(
-                          width: 1,
-                          height: 40,
-                          color: AppColors.divider,
-                        ),
-                        _StatItem(
-                          value: _mockUser.likeCount.toString(),
-                          label: 'LƯỢT THÍCH',
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-          // Menu items
-          SliverToBoxAdapter(
-            child: Container(
-              color: AppColors.surface,
-              child: Column(
-                children: [
-                  _MenuItem(
-                    icon: Icons.manage_accounts_outlined,
-                    label: 'Chỉnh sửa thông tin',
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.editProfile),
-                  ),
-                  const Divider(height: 0, indent: 60),
-                  _MenuItem(
-                    icon: Icons.lock_reset_outlined,
-                    label: 'Đổi mật khẩu',
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.forgotPassword),
-                  ),
-                  const Divider(height: 0, indent: 60),
-                  _MenuItem(
-                    icon: Icons.favorite_outline_rounded,
-                    label: 'Địa điểm yêu thích',
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.favorites),
-                  ),
-                  const Divider(height: 0, indent: 60),
-                  _MenuItem(
-                    icon: Icons.route_outlined,
-                    label: 'Lịch trình của tôi',
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.itineraryList),
-                  ),
-                  const Divider(height: 0, indent: 60),
-                  _MenuItem(
-                    icon: Icons.admin_panel_settings_outlined,
-                    label: '[Test] Vào Admin',
-                    iconColor: AppColors.secondary,
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.adminDashboard),
-                  ),
-                  const Divider(height: 0, indent: 60),
-                  _MenuItem(
-                    icon: Icons.support_agent_outlined,
-                    label: '[Test] Vào Staff',
-                    iconColor: AppColors.primary,
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.staffHome),
-                  ),
-                  const Divider(height: 0, indent: 60),
-                  _MenuItem(
-                    icon: Icons.settings_outlined,
-                    label: 'Cài đặt',
-                    onTap: () {},
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-          // Logout
-          SliverToBoxAdapter(
-            child: Container(
-              color: AppColors.surface,
-              child: _MenuItem(
-                icon: Icons.logout_rounded,
-                label: 'Đăng xuất',
-                iconColor: AppColors.danger,
-                textColor: AppColors.danger,
-                bgColor: const Color(0xFFFFF0F0),
-                showArrow: true,
-                arrowColor: AppColors.danger,
-                onTap: () => _showLogoutDialog(context),
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-          // Journey banner
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Container(
-                height: 140,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  gradient: const LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [Color(0xFF1565C0), Color(0xFF0E7EA8)],
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: 120,
-                        child: Opacity(
-                          opacity: 0.25,
-                          child: Image.network(
-                            'https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=300',
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const SizedBox(),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Hành trình của bạn',
-                              style: AppTextStyles.headlineMedium.copyWith(
-                                color: AppColors.textWhite,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Bạn đã khám phá 5/63 tỉnh thành Việt Nam.\nTiếp tục hành trình nhé!',
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textWhite.withOpacity(0.85),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: _ProfileAppBar(user: user)),
+              SliverToBoxAdapter(child: _ProfileHeader(user: user)),
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              SliverToBoxAdapter(child: _ProfileMenu(user: user)),
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              SliverToBoxAdapter(child: _LogoutTile(authService: _authService)),
+              const SliverToBoxAdapter(child: SizedBox(height: 16)),
+              SliverToBoxAdapter(child: _JourneyBanner(user: user)),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 20 + MediaQuery.of(context).padding.bottom,
                 ),
               ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ProfileAppBar extends StatelessWidget {
+  final UserModel user;
+
+  const _ProfileAppBar({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.surface,
+      padding: EdgeInsets.fromLTRB(
+        20,
+        MediaQuery.of(context).padding.top + 12,
+        20,
+        16,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'KHÁM PHÁ VIỆT NAM',
+              style: AppTextStyles.appBarTitle.copyWith(
+                letterSpacing: 1.5,
+                fontSize: 14,
+              ),
+              textAlign: TextAlign.center,
             ),
           ),
-          SliverToBoxAdapter(
-            child: SizedBox(height: 20 + MediaQuery.of(context).padding.bottom),
+          GestureDetector(
+            onTap: () => Navigator.pushNamed(context, AppRoutes.editProfile),
+            child: _UserAvatar(user: user, radius: 20, fontSize: 15),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ProfileHeader extends StatelessWidget {
+  final UserModel user;
+
+  const _ProfileHeader({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    final bio = user.bio.trim().isNotEmpty
+        ? user.bio.trim()
+        : 'Người yêu du lịch Việt Nam';
+    return Container(
+      color: AppColors.surface,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Column(
+        children: [
+          Stack(
+            children: [
+              _UserAvatar(user: user, radius: 56, fontSize: 34),
+              Positioned(
+                bottom: 2,
+                right: 2,
+                child: GestureDetector(
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.editProfile),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.surface, width: 2),
+                    ),
+                    child: const Icon(
+                      Icons.edit_rounded,
+                      color: AppColors.textWhite,
+                      size: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(_displayName(user), style: AppTextStyles.headlineLarge),
+          const SizedBox(height: 4),
+          Text(
+            bio,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          if (user.email.isNotEmpty || user.phone.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              [
+                user.email,
+                user.phone,
+              ].where((item) => item.isNotEmpty).join(' · '),
+              style: AppTextStyles.caption,
+              textAlign: TextAlign.center,
+            ),
+          ],
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _StatItem(
+                  value: user.reviewCount.toString(),
+                  label: 'ĐÁNH GIÁ',
+                ),
+                Container(width: 1, height: 40, color: AppColors.divider),
+                _StatItem(
+                  value: user.checkInCount.toString(),
+                  label: 'CHECK-IN',
+                ),
+                Container(width: 1, height: 40, color: AppColors.divider),
+                _StatItem(
+                  value: user.likeCount.toString(),
+                  label: 'LƯỢT THÍCH',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileMenu extends StatelessWidget {
+  final UserModel user;
+
+  const _ProfileMenu({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    final role = user.role.trim().toLowerCase();
+    return Container(
+      color: AppColors.surface,
+      child: Column(
+        children: [
+          _MenuItem(
+            icon: Icons.manage_accounts_outlined,
+            label: 'Chỉnh sửa thông tin',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.editProfile),
+          ),
+          const Divider(height: 0, indent: 60),
+          _MenuItem(
+            icon: Icons.lock_reset_outlined,
+            label: 'Đổi mật khẩu',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.forgotPassword),
+          ),
+          const Divider(height: 0, indent: 60),
+          _MenuItem(
+            icon: Icons.favorite_outline_rounded,
+            label: 'Địa điểm yêu thích',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.favorites),
+          ),
+          const Divider(height: 0, indent: 60),
+          _MenuItem(
+            icon: Icons.route_outlined,
+            label: 'Lịch trình của tôi',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.itineraryList),
+          ),
+          if (role == 'admin') ...[
+            const Divider(height: 0, indent: 60),
+            _MenuItem(
+              icon: Icons.admin_panel_settings_outlined,
+              label: 'Vào trang Admin',
+              iconColor: AppColors.secondary,
+              onTap: () =>
+                  Navigator.pushNamed(context, AppRoutes.adminDashboard),
+            ),
+          ],
+          if (role == 'staff') ...[
+            const Divider(height: 0, indent: 60),
+            _MenuItem(
+              icon: Icons.support_agent_outlined,
+              label: 'Vào trang Staff',
+              iconColor: AppColors.primary,
+              onTap: () => Navigator.pushNamed(context, AppRoutes.staffHome),
+            ),
+          ],
+          const Divider(height: 0, indent: 60),
+          _MenuItem(
+            icon: Icons.settings_outlined,
+            label: 'Cài đặt',
+            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Cài đặt chưa được hỗ trợ')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LogoutTile extends StatelessWidget {
+  final AuthService authService;
+
+  const _LogoutTile({required this.authService});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.surface,
+      child: _MenuItem(
+        icon: Icons.logout_rounded,
+        label: 'Đăng xuất',
+        iconColor: AppColors.danger,
+        textColor: AppColors.danger,
+        bgColor: const Color(0xFFFFF0F0),
+        arrowColor: AppColors.danger,
+        onTap: () => _showLogoutDialog(context),
       ),
     );
   }
@@ -332,11 +298,13 @@ class ProfileScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
+              await authService.signOut();
+              if (!context.mounted) return;
               Navigator.pushNamedAndRemoveUntil(
                 context,
-                AppRoutes.splash,
+                AppRoutes.login,
                 (r) => false,
               );
             },
@@ -351,9 +319,112 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
+class _JourneyBanner extends StatelessWidget {
+  final UserModel user;
+
+  const _JourneyBanner({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        height: 140,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFF1565C0), Color(0xFF0E7EA8)],
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Stack(
+            children: [
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: 120,
+                child: Opacity(
+                  opacity: 0.25,
+                  child: Image.network(
+                    'https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=300',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox(),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Hành trình của bạn',
+                      style: AppTextStyles.headlineMedium.copyWith(
+                        color: AppColors.textWhite,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Xin chào ${_displayName(user)}.\nTiếp tục khám phá Việt Nam nhé!',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textWhite.withOpacity(0.85),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UserAvatar extends StatelessWidget {
+  final UserModel user;
+  final double radius;
+  final double fontSize;
+
+  const _UserAvatar({
+    required this.user,
+    required this.radius,
+    required this.fontSize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final avatarUrl = user.avatarUrl.trim();
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.primarySurface,
+      backgroundImage: avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
+      onBackgroundImageError: avatarUrl.isNotEmpty
+          ? (exception, stackTrace) {}
+          : null,
+      child: avatarUrl.isEmpty
+          ? Text(
+              _initial(_displayName(user)),
+              style: TextStyle(
+                color: AppColors.primary,
+                fontSize: fontSize,
+                fontWeight: FontWeight.w700,
+              ),
+            )
+          : null,
+    );
+  }
+}
+
 class _StatItem extends StatelessWidget {
   final String value;
   final String label;
+
   const _StatItem({required this.value, required this.label});
 
   @override
@@ -381,7 +452,6 @@ class _MenuItem extends StatelessWidget {
   final Color? iconColor;
   final Color? textColor;
   final Color? bgColor;
-  final bool showArrow;
   final Color? arrowColor;
 
   const _MenuItem({
@@ -391,7 +461,6 @@ class _MenuItem extends StatelessWidget {
     this.iconColor,
     this.textColor,
     this.bgColor,
-    this.showArrow = true,
     this.arrowColor,
   });
 
@@ -427,15 +496,27 @@ class _MenuItem extends StatelessWidget {
                 ),
               ),
             ),
-            if (showArrow)
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: arrowColor ?? AppColors.textSecondary,
-              ),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: arrowColor ?? AppColors.textSecondary,
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+String _displayName(UserModel user) {
+  final fullName = user.fullName.trim();
+  if (fullName.isNotEmpty) return fullName;
+  final email = user.email.trim();
+  if (email.isNotEmpty) return email.split('@').first;
+  return 'Người dùng';
+}
+
+String _initial(String value) {
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
 }

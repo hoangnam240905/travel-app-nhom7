@@ -488,15 +488,15 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                               );
                             }
                             return Column(
-                              children: reviews
-                                  .take(3)
-                                  .map(
-                                    (review) => _ReviewItem(
-                                      review: review,
-                                      onReport: () => _showReportDialog(review),
-                                    ),
-                                  )
-                                  .toList(),
+                              children: reviews.take(3).map((review) {
+                                final isOwnReview =
+                                    userId != null && review.userId == userId;
+                                return _ReviewItem(
+                                  review: review,
+                                  canReport: !isOwnReview,
+                                  onReport: () => _showReportDialog(review),
+                                );
+                              }).toList(),
                             );
                           },
                         ),
@@ -606,6 +606,10 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
     try {
       final user = await _authService.getOrCreateCurrentAppUser();
       if (user == null) throw Exception('Vui lòng đăng nhập');
+      final firebaseUid = _authService.currentFirebaseUser?.uid;
+      if (review.userId == user.id || review.userId == firebaseUid) {
+        throw Exception('Không thể báo cáo đánh giá của chính bạn');
+      }
       await _reportService.reportReview(
         review: review,
         reporter: user,
@@ -761,8 +765,14 @@ class _ServiceCard extends StatelessWidget {
 
 class _ReviewItem extends StatelessWidget {
   final app_review.ReviewModel review;
+  final bool canReport;
   final VoidCallback onReport;
-  const _ReviewItem({required this.review, required this.onReport});
+
+  const _ReviewItem({
+    required this.review,
+    required this.canReport,
+    required this.onReport,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -829,9 +839,9 @@ class _ReviewItem extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
-                    onPressed: onReport,
+                    onPressed: canReport ? onReport : null,
                     icon: const Icon(Icons.flag_outlined, size: 16),
-                    label: const Text('Báo cáo'),
+                    label: Text(canReport ? 'Báo cáo' : 'Review của bạn'),
                   ),
                 ),
               ],

@@ -94,9 +94,20 @@ class NotificationScreen extends StatelessWidget {
                     final notification = notifications[index];
                     return _NotificationTile(
                       notification: notification,
-                      onTap: () {
+                      onTap: () async {
                         if (!notification.isRead) {
-                          _notificationService.markAsRead(notification.id);
+                          try {
+                            await _notificationService.markAsRead(
+                              notification.id,
+                            );
+                          } catch (_) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Không thể cập nhật thông báo'),
+                              ),
+                            );
+                          }
                         }
                       },
                     );
@@ -110,7 +121,7 @@ class NotificationScreen extends StatelessWidget {
 
 class _NotificationTile extends StatelessWidget {
   final NotificationModel notification;
-  final VoidCallback onTap;
+  final Future<void> Function() onTap;
 
   const _NotificationTile({required this.notification, required this.onTap});
 
@@ -119,7 +130,9 @@ class _NotificationTile extends StatelessWidget {
     final imageUrl = notification.imageUrl?.trim() ?? '';
 
     return InkWell(
-      onTap: onTap,
+      onTap: () {
+        onTap();
+      },
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(14),

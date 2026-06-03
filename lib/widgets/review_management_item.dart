@@ -19,6 +19,10 @@ class ReviewManagementItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isHidden = review.status.trim().toLowerCase() == 'hidden';
+    final hasReply = review.reply.trim().isNotEmpty;
+    final canReply = !isHidden && !hasReply;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -57,6 +61,11 @@ class ReviewManagementItem extends StatelessWidget {
                   style: AppTextStyles.headlineMedium,
                 ),
               ),
+              if (isHidden)
+                _StatusChip(label: 'ĐÃ ẨN', color: AppColors.warning)
+              else if (hasReply)
+                _StatusChip(label: 'ĐÃ PHẢN HỒI', color: AppColors.success),
+              const SizedBox(width: 8),
               RatingWidget(rating: review.rating, size: 14),
             ],
           ),
@@ -96,11 +105,18 @@ class ReviewManagementItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               TextButton.icon(
-                onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                label: const Text('Xóa'),
+                onPressed: isHidden ? null : onDelete,
+                icon: Icon(
+                  isHidden
+                      ? Icons.visibility_off_outlined
+                      : Icons.delete_outline_rounded,
+                  size: 16,
+                ),
+                label: Text(isHidden ? 'Đã ẩn' : 'Ẩn'),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.danger,
+                  foregroundColor: isHidden
+                      ? AppColors.textSecondary
+                      : AppColors.danger,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 8,
@@ -111,9 +127,9 @@ class ReviewManagementItem extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                onPressed: onReply,
+                onPressed: canReply ? onReply : null,
                 icon: const Icon(Icons.reply_rounded, size: 16),
-                label: const Text('Phản hồi'),
+                label: Text(hasReply ? 'Đã phản hồi' : 'Phản hồi'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.textWhite,
@@ -132,6 +148,32 @@ class ReviewManagementItem extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _StatusChip({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(right: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: AppTextStyles.labelSmall.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

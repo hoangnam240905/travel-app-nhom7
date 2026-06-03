@@ -20,6 +20,13 @@ class _AdminReviewReplyScreenState extends State<AdminReviewReplyScreen> {
   final _authService = AuthService();
 
   Future<void> _onHide(ReviewModel review) async {
+    if (review.status.trim().toLowerCase() == 'hidden') {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đánh giá đã được ẩn')));
+      return;
+    }
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -57,6 +64,19 @@ class _AdminReviewReplyScreenState extends State<AdminReviewReplyScreen> {
   }
 
   Future<void> _onReply(ReviewModel review) async {
+    if (review.status.trim().toLowerCase() == 'hidden') {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đánh giá đã bị ẩn')));
+      return;
+    }
+    if (review.reply.trim().isNotEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đánh giá đã có phản hồi')));
+      return;
+    }
+
     final replyCtrl = TextEditingController(text: review.reply);
     final confirmed = await showDialog<bool>(
       context: context,

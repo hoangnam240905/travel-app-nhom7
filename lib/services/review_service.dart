@@ -120,6 +120,13 @@ class ReviewService {
     final review = ReviewModel.fromFirestore(doc);
     if (review.userId != userId) throw Exception('Bạn không có quyền sửa');
 
+    if (review.status.trim().toLowerCase() == 'hidden') {
+      throw Exception('Đánh giá đã bị ẩn');
+    }
+    if (review.reply.trim().isNotEmpty) {
+      throw Exception('Đánh giá đã có phản hồi');
+    }
+
     await _reviews.doc(reviewId).update({
       'rating': rating,
       'comment': comment.trim(),
@@ -188,6 +195,13 @@ class ReviewService {
 
     final review = await getReviewById(reviewId);
     if (review == null) throw Exception('Không tìm thấy đánh giá');
+
+    if (review.status.trim().toLowerCase() == 'hidden') {
+      throw Exception('Đánh giá đã bị ẩn');
+    }
+    if (review.reply.trim().isNotEmpty) {
+      throw Exception('Đánh giá đã có phản hồi');
+    }
 
     await _reviews.doc(reviewId).update({
       'reply': trimmedReply,

@@ -15,9 +15,12 @@ class UserManagementItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLocked = user.status == 'locked';
-    final isAdmin = user.role == 'admin';
-    final isStaff = user.role == 'staff';
+    final status = user.status.trim().toLowerCase();
+    final role = user.role.trim().toLowerCase();
+    final isLocked = status == 'locked';
+    final isAdmin = role == 'admin';
+    final isStaff = role == 'staff';
+    final displayName = user.fullName.isNotEmpty ? user.fullName : user.email;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -44,8 +47,8 @@ class UserManagementItem extends StatelessWidget {
                     : null,
                 child: user.avatarUrl.isEmpty
                     ? Text(
-                        user.fullName.isNotEmpty
-                            ? user.fullName[0].toUpperCase()
+                        displayName.isNotEmpty
+                            ? displayName[0].toUpperCase()
                             : '?',
                         style: AppTextStyles.headlineMedium.copyWith(
                           color: isLocked
@@ -86,7 +89,7 @@ class UserManagementItem extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        user.fullName,
+                        displayName,
                         style: AppTextStyles.headlineMedium.copyWith(
                           color: isLocked
                               ? AppColors.textSecondary
@@ -130,12 +133,27 @@ class UserManagementItem extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  'Role: ${user.role.toUpperCase()}',
-                  style: AppTextStyles.caption.copyWith(
-                    color: isAdmin ? AppColors.primary : AppColors.textHint,
-                    fontWeight: isAdmin ? FontWeight.w700 : FontWeight.w400,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      'Role: ${role.toUpperCase()}',
+                      style: AppTextStyles.caption.copyWith(
+                        color: isAdmin ? AppColors.primary : AppColors.textHint,
+                        fontWeight: isAdmin ? FontWeight.w700 : FontWeight.w400,
+                      ),
+                    ),
+                    if (user.phone.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          user.phone,
+                          style: AppTextStyles.caption,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),

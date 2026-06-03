@@ -28,7 +28,6 @@ class DashboardService {
       _countCollection('destinations'),
       _countCollection('reviews'),
       _countPendingReports(),
-      _countCollection('itineraries'),
     ]);
 
     return DashboardStats(
@@ -36,7 +35,6 @@ class DashboardService {
       totalDestinations: results[1],
       totalReviews: results[2],
       pendingReports: results[3],
-      totalItineraries: results[4],
     );
   }
 

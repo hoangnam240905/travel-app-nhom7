@@ -3,6 +3,8 @@ import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/destination_model.dart';
+import '../../models/user_model.dart';
+import '../../services/auth_service.dart';
 import '../../services/destination_service.dart';
 import '../../services/local_database_service.dart';
 import '../../services/location_service.dart';
@@ -19,6 +21,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final _authService = AuthService();
   final _destinationService = DestinationService();
   final _locationService = LocationService();
   final _localDb = LocalDatabaseService.instance;
@@ -89,68 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 // Greeting row
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                  child: Row(
-                    children: [
-                      GestureDetector(
-                        onTap: () =>
-                            Navigator.pushNamed(context, AppRoutes.profile),
-                        child: CircleAvatar(
-                          radius: 20,
-                          backgroundColor: AppColors.primarySurface,
-                          child: const Icon(
-                            Icons.person_rounded,
-                            color: AppColors.primary,
-                            size: 22,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: RichText(
-                          text: TextSpan(
-                            style: AppTextStyles.headlineMedium.copyWith(
-                              color: AppColors.primary,
-                            ),
-                            children: const [
-                              TextSpan(text: 'Xin chào, '),
-                              TextSpan(
-                                text: 'Hiếu',
-                                style: TextStyle(fontWeight: FontWeight.w800),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.notifications,
-                        ),
-                        icon: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            const Icon(
-                              Icons.notifications_outlined,
-                              color: AppColors.textPrimary,
-                              size: 26,
-                            ),
-                            Positioned(
-                              top: -2,
-                              right: -2,
-                              child: Container(
-                                width: 10,
-                                height: 10,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.danger,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: _UserGreeting(authService: _authService),
                 ),
                 const SizedBox(height: 14),
 
@@ -322,7 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SliverToBoxAdapter(child: SizedBox(height: 14)),
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 200,
+              height: 236,
               child: FutureBuilder<_NearbyResult>(
                 future: _nearbyFor(destinations),
                 builder: (context, snapshot) {
@@ -598,6 +540,109 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 // ── Region card ─────────────────────────────────────────────────────────────
+class _UserGreeting extends StatelessWidget {
+  final AuthService authService;
+
+  const _UserGreeting({required this.authService});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<UserModel?>(
+      stream: authService.currentAppUserStream(),
+      builder: (context, snapshot) {
+        final user = snapshot.data;
+        final displayName = _displayName(user);
+        final avatarUrl = user?.avatarUrl.trim() ?? '';
+
+        return Row(
+          children: [
+            GestureDetector(
+              onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: AppColors.primarySurface,
+                backgroundImage: avatarUrl.isNotEmpty
+                    ? NetworkImage(avatarUrl)
+                    : null,
+                onBackgroundImageError: avatarUrl.isNotEmpty
+                    ? (exception, stackTrace) {}
+                    : null,
+                child: avatarUrl.isEmpty
+                    ? Text(
+                        _initial(displayName),
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: RichText(
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                text: TextSpan(
+                  style: AppTextStyles.headlineMedium.copyWith(
+                    color: AppColors.primary,
+                  ),
+                  children: [
+                    const TextSpan(text: 'Xin chào, '),
+                    TextSpan(
+                      text: displayName,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: () =>
+                  Navigator.pushNamed(context, AppRoutes.notifications),
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(
+                    Icons.notifications_outlined,
+                    color: AppColors.textPrimary,
+                    size: 26,
+                  ),
+                  Positioned(
+                    top: -2,
+                    right: -2,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: AppColors.danger,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  String _displayName(UserModel? user) {
+    final fullName = user?.fullName.trim() ?? '';
+    if (fullName.isNotEmpty) return fullName;
+    final email = user?.email.trim() ?? '';
+    if (email.isNotEmpty) return email.split('@').first;
+    return 'bạn';
+  }
+
+  String _initial(String value) {
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
+  }
+}
+
 class _NearbyResult {
   final List<DestinationModel> destinations;
   final String message;

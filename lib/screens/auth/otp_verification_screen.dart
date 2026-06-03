@@ -14,8 +14,10 @@ class OtpVerificationScreen extends StatefulWidget {
 }
 
 class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
-  final List<TextEditingController> _controllers =
-      List.generate(6, (_) => TextEditingController());
+  final List<TextEditingController> _controllers = List.generate(
+    6,
+    (_) => TextEditingController(),
+  );
   final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
   bool _isLoading = false;
   int _resendSeconds = 45;
@@ -40,8 +42,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-    for (final c in _controllers) c.dispose();
-    for (final f in _focusNodes) f.dispose();
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    for (final f in _focusNodes) {
+      f.dispose();
+    }
     super.dispose();
   }
 
@@ -78,8 +84,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         elevation: 0,
         leading: GestureDetector(
           onTap: () => Navigator.pop(context),
-          child: const Icon(Icons.arrow_back_rounded,
-              color: AppColors.primary, size: 22),
+          child: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.primary,
+            size: 22,
+          ),
         ),
         title: Text('Xác thực OTP', style: AppTextStyles.appBarTitle),
         centerTitle: true,
@@ -87,8 +96,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           preferredSize: const Size.fromHeight(3),
           child: Row(
             children: [
-              Expanded(flex: 2, child: Container(height: 3, color: AppColors.primary)),
-              Expanded(flex: 1, child: Container(height: 3, color: AppColors.divider)),
+              Expanded(
+                flex: 2,
+                child: Container(height: 3, color: AppColors.primary),
+              ),
+              Expanded(
+                flex: 1,
+                child: Container(height: 3, color: AppColors.divider),
+              ),
             ],
           ),
         ),
@@ -122,29 +137,35 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       color: AppColors.primarySurface,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.mark_email_read_outlined,
-                        color: AppColors.primary, size: 36),
+                    child: const Icon(
+                      Icons.mark_email_read_outlined,
+                      color: AppColors.primary,
+                      size: 36,
+                    ),
                   ),
                   const SizedBox(height: 20),
-                  Text('Xác thực OTP',
-                      style: AppTextStyles.headlineLarge),
+                  Text('Xác thực OTP', style: AppTextStyles.headlineLarge),
                   const SizedBox(height: 12),
                   Text(
                     'Vui lòng nhập mã OTP gồm 6 chữ số đã được gửi đến email/số điện thoại của bạn.',
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.bodyMedium
-                        .copyWith(color: AppColors.textSecondary),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 28),
 
                   // OTP boxes
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: List.generate(6, (i) => _OtpBox(
-                      controller: _controllers[i],
-                      focusNode: _focusNodes[i],
-                      onChanged: (v) => _onOtpChange(v, i),
-                    )),
+                    children: List.generate(
+                      6,
+                      (i) => _OtpBox(
+                        controller: _controllers[i],
+                        focusNode: _focusNodes[i],
+                        onChanged: (v) => _onOtpChange(v, i),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 20),
 
@@ -152,8 +173,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.access_time_rounded,
-                          size: 14, color: AppColors.textSecondary),
+                      const Icon(
+                        Icons.access_time_rounded,
+                        size: 14,
+                        color: AppColors.textSecondary,
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         _resendSeconds > 0
@@ -170,7 +194,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  AppButton(label: 'Xác nhận', isLoading: _isLoading, onPressed: _onVerify),
+                  AppButton(
+                    label: 'Xác nhận',
+                    isLoading: _isLoading,
+                    onPressed: _onVerify,
+                  ),
                   const SizedBox(height: 16),
 
                   RichText(
@@ -181,9 +209,18 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       children: [
                         WidgetSpan(
                           child: GestureDetector(
-                            onTap: () {},
-                            child: Text('Thử phương thức khác',
-                                style: AppTextStyles.link.copyWith(fontSize: 12)),
+                            onTap: () =>
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Phương thức xác thực khác chưa được hỗ trợ',
+                                    ),
+                                  ),
+                                ),
+                            child: Text(
+                              'Thử phương thức khác',
+                              style: AppTextStyles.link.copyWith(fontSize: 12),
+                            ),
                           ),
                         ),
                       ],

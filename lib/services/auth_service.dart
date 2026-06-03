@@ -49,6 +49,21 @@ class AuthService {
     return getUserByEmail(email);
   }
 
+  Stream<UserModel?> currentAppUserStream() {
+    final user = currentFirebaseUser;
+    if (user == null) return Stream.value(null);
+
+    return _firestore.collection('users').doc(user.uid).snapshots().asyncMap((
+      doc,
+    ) async {
+      if (doc.exists) return UserModel.fromFirestore(doc);
+
+      final email = user.email;
+      if (email == null || email.trim().isEmpty) return null;
+      return getUserByEmail(email);
+    });
+  }
+
   Future<UserModel?> getOrCreateCurrentAppUser() async {
     final user = currentFirebaseUser;
     if (user == null) return null;
@@ -65,6 +80,7 @@ class AuthService {
     final displayName = user.displayName?.trim() ?? '';
     final userRef = _firestore.collection('users').doc(user.uid);
     await userRef.set({
+      'uid': user.uid,
       'id': user.uid,
       'fullName': displayName.isNotEmpty ? displayName : email.split('@').first,
       'email': email,
@@ -91,6 +107,7 @@ class AuthService {
   }) {
     final normalizedEmail = email.trim().toLowerCase();
     return _firestore.collection('users').doc(uid).set({
+      'uid': uid,
       'id': uid,
       'fullName': fullName.trim().isNotEmpty
           ? fullName.trim()

@@ -48,8 +48,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         elevation: 0,
         leading: GestureDetector(
           onTap: () => Navigator.pop(context),
-          child: const Icon(Icons.arrow_back_rounded,
-              color: AppColors.textPrimary, size: 22),
+          child: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textPrimary,
+            size: 22,
+          ),
         ),
         title: Text('Chỉnh sửa hồ sơ', style: AppTextStyles.appBarTitle),
         centerTitle: true,
@@ -72,16 +75,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             shape: BoxShape.circle,
                             color: AppColors.primarySurface,
                             border: Border.all(
-                                color: AppColors.primary, width: 2.5),
+                              color: AppColors.primary,
+                              width: 2.5,
+                            ),
                           ),
-                          child: const Icon(Icons.person_rounded,
-                              size: 56, color: AppColors.primary),
+                          child: const Icon(
+                            Icons.person_rounded,
+                            size: 56,
+                            color: AppColors.primary,
+                          ),
                         ),
                         Positioned(
                           bottom: 2,
                           right: 2,
                           child: GestureDetector(
-                            onTap: () {},
+                            onTap: () =>
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Upload ảnh đại diện chưa được hỗ trợ',
+                                    ),
+                                  ),
+                                ),
                             child: Container(
                               width: 30,
                               height: 30,
@@ -89,10 +104,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 color: AppColors.primary,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                    color: AppColors.surface, width: 2),
+                                  color: AppColors.surface,
+                                  width: 2,
+                                ),
                               ),
-                              child: const Icon(Icons.camera_alt_rounded,
-                                  color: AppColors.textWhite, size: 14),
+                              child: const Icon(
+                                Icons.camera_alt_rounded,
+                                color: AppColors.textWhite,
+                                size: 14,
+                              ),
                             ),
                           ),
                         ),
@@ -140,21 +160,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.security_rounded,
-                            color: AppColors.warning, size: 22),
+                        const Icon(
+                          Icons.security_rounded,
+                          color: AppColors.warning,
+                          size: 22,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Xác thực tài khoản',
-                                  style: AppTextStyles.labelLarge.copyWith(
-                                      color: AppColors.warning)),
+                              Text(
+                                'Xác thực tài khoản',
+                                style: AppTextStyles.labelLarge.copyWith(
+                                  color: AppColors.warning,
+                                ),
+                              ),
                               const SizedBox(height: 4),
                               Text(
                                 'Thông tin của bạn sẽ được bảo mật và chỉ sử dụng cho mục đích cá nhân hóa hành trình khám phá Việt Nam của bạn.',
                                 style: AppTextStyles.bodySmall.copyWith(
-                                    color: const Color(0xFF8D6E00)),
+                                  color: const Color(0xFF8D6E00),
+                                ),
                               ),
                             ],
                           ),
@@ -170,7 +197,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           // Save button
           Padding(
             padding: EdgeInsets.fromLTRB(
-                20, 0, 20, 20 + MediaQuery.of(context).padding.bottom),
+              20,
+              0,
+              20,
+              20 + MediaQuery.of(context).padding.bottom,
+            ),
             child: AppButton(
               label: 'Lưu thay đổi',
               isLoading: _isLoading,

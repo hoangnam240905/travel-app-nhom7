@@ -212,7 +212,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 color: Color(0xFFEA4335),
                               ),
                             ),
-                            onTap: () {},
+                            onTap: () =>
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Đăng ký bằng Google chưa được hỗ trợ',
+                                    ),
+                                  ),
+                                ),
                           ),
                           const SizedBox(width: 20),
                           _SocialCircle(
@@ -222,7 +229,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               color: Colors.white,
                               size: 26,
                             ),
-                            onTap: () {},
+                            onTap: () =>
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Đăng ký bằng Facebook chưa được hỗ trợ',
+                                    ),
+                                  ),
+                                ),
                           ),
                         ],
                       ),

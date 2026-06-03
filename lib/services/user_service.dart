@@ -1,0 +1,145 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../models/notification_model.dart';
+import '../models/user_model.dart';
+import 'notification_service.dart';
+
+class UserService {
+  UserService({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _firestore;
+
+  CollectionReference<Map<String, dynamic>> get _users =>
+      _firestore.collection('users');
+
+  Stream<List<UserModel>> getAllUsers() {
+    return _users.snapshots().map((snapshot) {
+      final users = snapshot.docs.map(UserModel.fromFirestore).toList();
+      users.sort((a, b) {
+        final roleCompare = _roleWeight(a.role).compareTo(_roleWeight(b.role));
+        if (roleCompare != 0) return roleCompare;
+        return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
+      });
+      return users;
+    });
+  }
+
+  Future<UserModel?> getUserById(String uid) async {
+    final doc = await _users.doc(uid).get();
+    if (!doc.exists) return null;
+    return UserModel.fromFirestore(doc);
+  }
+
+  Future<void> updateUserStatus(String uid, String status) async {
+    final normalizedStatus = status.trim().toLowerCase();
+    if (normalizedStatus != 'active' && normalizedStatus != 'locked') {
+      throw Exception('Trạng thái tài khoản không hợp lệ');
+    }
+
+    await _users.doc(uid).update({
+      'status': normalizedStatus,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    try {
+      await NotificationService(firestore: _firestore).createNotification(
+        receiverId: uid,
+        title: normalizedStatus == 'locked'
+            ? 'Tài khoản của bạn đã bị khóa'
+            : 'Tài khoản của bạn đã được mở khóa',
+        body: normalizedStatus == 'locked'
+            ? 'Tài khoản của bạn đã bị khóa bởi quản trị viên.'
+            : 'Tài khoản của bạn đã được mở khóa và có thể đăng nhập lại.',
+        type: NotificationType.account,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> updateUserRole(String uid, String role) {
+    final normalizedRole = role.trim().toLowerCase();
+    if (!['user', 'staff', 'admin'].contains(normalizedRole)) {
+      throw Exception('Vai trò tài khoản không hợp lệ');
+    }
+    return _users.doc(uid).update({
+      'role': normalizedRole,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> updateUserProfile(String uid, Map<String, dynamic> data) {
+    final sanitized = Map<String, dynamic>.from(data)
+      ..removeWhere((key, value) => value == null);
+    sanitized['updatedAt'] = FieldValue.serverTimestamp();
+    return _users.doc(uid).update(sanitized);
+  }
+
+  Future<void> createUserDocument({
+    required String uid,
+    required String email,
+    required String fullName,
+    String phone = '',
+    String role = 'user',
+    String status = 'active',
+  }) async {
+    final normalizedRole = role.trim().toLowerCase();
+    final normalizedStatus = status.trim().toLowerCase();
+    if (uid.trim().isEmpty) throw Exception('Vui lòng nhập UID Auth');
+    if (email.trim().isEmpty) throw Exception('Vui lòng nhập email');
+    if (fullName.trim().isEmpty) throw Exception('Vui lòng nhập họ tên');
+    if (!['user', 'staff', 'admin'].contains(normalizedRole)) {
+      throw Exception('Vai trò tài khoản không hợp lệ');
+    }
+    if (!['active', 'locked'].contains(normalizedStatus)) {
+      throw Exception('Trạng thái tài khoản không hợp lệ');
+    }
+
+    final userRef = _users.doc(uid.trim());
+    final existing = await userRef.get();
+    final data = {
+      'uid': uid.trim(),
+      'email': email.trim().toLowerCase(),
+      'fullName': fullName.trim(),
+      'phone': phone.trim(),
+      'avatarUrl': '',
+      'bio': '',
+      'reviewCount': 0,
+      'checkInCount': 0,
+      'likeCount': 0,
+      'role': normalizedRole,
+      'status': normalizedStatus,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    if (!existing.exists) {
+      data['createdAt'] = FieldValue.serverTimestamp();
+    }
+    await userRef.set(data, SetOptions(merge: true));
+  }
+
+  Future<void> createStaffProfile({
+    required String uid,
+    required String email,
+    required String fullName,
+    String phone = '',
+  }) {
+    return createUserDocument(
+      uid: uid,
+      email: email,
+      fullName: fullName,
+      phone: phone,
+      role: 'staff',
+      status: 'active',
+    );
+  }
+
+  int _roleWeight(String role) {
+    switch (role.trim().toLowerCase()) {
+      case 'admin':
+        return 0;
+      case 'staff':
+        return 1;
+      default:
+        return 2;
+    }
+  }
+}

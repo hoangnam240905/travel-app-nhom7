@@ -285,7 +285,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: _SocialButton(
                             label: 'Google',
                             icon: _googleIcon(),
-                            onTap: () {},
+                            onTap: () => _showLoginError(
+                              'Đăng nhập Google chưa được hỗ trợ',
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -297,7 +299,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               color: Color(0xFF1877F2),
                               size: 22,
                             ),
-                            onTap: () {},
+                            onTap: () => _showLoginError(
+                              'Đăng nhập Facebook chưa được hỗ trợ',
+                            ),
                           ),
                         ),
                       ],

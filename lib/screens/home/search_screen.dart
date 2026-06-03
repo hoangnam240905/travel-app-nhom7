@@ -108,7 +108,14 @@ class _SearchScreenState extends State<SearchScreen> {
                       controller: _controller,
                       onChanged: (value) => setState(() {}),
                       onSubmitted: _onSearch,
-                      onFilterTap: () {},
+                      onFilterTap: () =>
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Chọn danh mục hoặc vùng miền bên dưới để lọc',
+                              ),
+                            ),
+                          ),
                     ),
                   ),
                   const SizedBox(width: 10),

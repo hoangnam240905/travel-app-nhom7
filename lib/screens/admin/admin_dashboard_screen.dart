@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
+import '../../services/auth_service.dart';
 import '../../services/dashboard_service.dart';
 import '../../widgets/admin_menu_item.dart';
 import '../../widgets/admin_stat_card.dart';
@@ -11,6 +12,7 @@ class AdminDashboardScreen extends StatelessWidget {
   const AdminDashboardScreen({super.key});
 
   static final DashboardService _dashboardService = DashboardService();
+  static final AuthService _authService = AuthService();
 
   @override
   Widget build(BuildContext context) {
@@ -22,11 +24,8 @@ class AdminDashboardScreen extends StatelessWidget {
         title: Text('Admin Dashboard', style: AppTextStyles.appBarTitle),
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.textPrimary,
-          ),
-          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.logout_rounded, color: AppColors.textPrimary),
+          onPressed: () => _showLogoutDialog(context),
         ),
       ),
       body: SingleChildScrollView(
@@ -102,6 +101,37 @@ class AdminDashboardScreen extends StatelessWidget {
   }
 }
 
+void _showLogoutDialog(BuildContext context) {
+  showDialog(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: const Text('Đăng xuất'),
+      content: const Text('Bạn có chắc chắn muốn rời trang Admin?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Hủy'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+          onPressed: () async {
+            Navigator.pop(dialogContext);
+            await AdminDashboardScreen._authService.signOut();
+            if (!context.mounted) return;
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              AppRoutes.login,
+              (route) => false,
+            );
+          },
+          child: const Text('Đăng xuất', style: TextStyle(color: Colors.white)),
+        ),
+      ],
+    ),
+  );
+}
+
 class _StatsGrid extends StatelessWidget {
   final DashboardStats stats;
 
@@ -152,21 +182,6 @@ class _StatsGrid extends StatelessWidget {
                 color: AppColors.success,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: AdminStatCard(
-                title: 'Lịch trình',
-                value: _formatNumber(stats.totalItineraries),
-                icon: Icons.map_outlined,
-                color: AppColors.primaryDark,
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(child: SizedBox.shrink()),
           ],
         ),
       ],

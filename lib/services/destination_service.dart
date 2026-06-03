@@ -72,6 +72,10 @@ class DestinationService {
     return updateDestination(id, {'status': 'hidden'});
   }
 
+  Future<void> publishDestination(String id) {
+    return updateDestination(id, {'status': 'published'});
+  }
+
   Future<void> softDeleteDestination(String id) {
     return updateDestination(id, {'status': 'deleted'});
   }
