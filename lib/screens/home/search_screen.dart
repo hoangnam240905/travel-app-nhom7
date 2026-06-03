@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/destination_model.dart';
 import '../../services/category_service.dart';
 import '../../services/destination_service.dart';
+import '../../services/local_database_service.dart';
 import '../../widgets/app_image.dart';
 import '../../widgets/search_bar_widget.dart';
 
@@ -18,14 +20,18 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final _destinationService = DestinationService();
   final _categoryService = CategoryService();
+  final _localDb = LocalDatabaseService.instance;
   final _controller = TextEditingController();
-  final List<String> _recentSearches = [
-    'Vịnh Hạ Long',
-    'Phú Quốc',
-    'Đà Lạt sương mù',
-  ];
+
+  List<String> _recentSearches = const [];
   final List<String> _regionFilters = ['Miền Bắc', 'Miền Trung'];
   int _activeFilter = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSearchHistory();
+  }
 
   @override
   void dispose() {
@@ -33,12 +39,15 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  void _onSearch(String query) {
-    if (query.isEmpty) return;
+  Future<void> _onSearch(String query) async {
+    final keyword = query.trim();
+    if (keyword.isEmpty) return;
+    await _saveSearchHistory(keyword);
+    if (!mounted) return;
     Navigator.pushNamed(
       context,
       AppRoutes.searchResults,
-      arguments: {'query': query},
+      arguments: {'query': keyword},
     );
   }
 
@@ -53,6 +62,36 @@ class _SearchScreenState extends State<SearchScreen> {
     Navigator.pushNamed(context, AppRoutes.searchResults, arguments: args);
   }
 
+  Future<void> _loadSearchHistory() async {
+    try {
+      final history = await _localDb.getSearchHistory();
+      if (!mounted) return;
+      setState(() => _recentSearches = history);
+    } catch (_) {}
+  }
+
+  Future<void> _saveSearchHistory(String keyword) async {
+    try {
+      await _localDb.insertSearchHistory(keyword);
+      await _loadSearchHistory();
+    } catch (_) {}
+  }
+
+  Future<void> _clearSearchHistory() async {
+    try {
+      await _localDb.clearSearchHistory();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _recentSearches = const []);
+  }
+
+  Future<void> _removeSearchHistory(String keyword) async {
+    try {
+      await _localDb.deleteSearchHistory(keyword);
+    } catch (_) {}
+    await _loadSearchHistory();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -60,7 +99,6 @@ class _SearchScreenState extends State<SearchScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Search bar row
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
               child: Row(
@@ -68,7 +106,8 @@ class _SearchScreenState extends State<SearchScreen> {
                   Expanded(
                     child: SearchBarWidget(
                       controller: _controller,
-                      onChanged: (v) => setState(() {}),
+                      onChanged: (value) => setState(() {}),
+                      onSubmitted: _onSearch,
                       onFilterTap: () {},
                     ),
                   ),
@@ -83,8 +122,6 @@ class _SearchScreenState extends State<SearchScreen> {
                 ],
               ),
             ),
-
-            // Filter chips
             StreamBuilder<List<String>>(
               stream: _categoryService.getActiveCategoryNames(),
               builder: (context, snapshot) {
@@ -99,11 +136,12 @@ class _SearchScreenState extends State<SearchScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     scrollDirection: Axis.horizontal,
                     itemCount: filters.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) {
-                      final active = i == _activeFilter;
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final active = index == _activeFilter;
                       return GestureDetector(
-                        onTap: () => _onFilterTap(filters[i], filters),
+                        onTap: () => _onFilterTap(filters[index], filters),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           padding: const EdgeInsets.symmetric(
@@ -120,7 +158,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                 : Border.all(color: AppColors.border),
                           ),
                           child: Text(
-                            filters[i],
+                            filters[index],
                             style: AppTextStyles.labelMedium.copyWith(
                               color: active
                                   ? AppColors.textWhite
@@ -136,7 +174,6 @@ class _SearchScreenState extends State<SearchScreen> {
               },
             ),
             const SizedBox(height: 16),
-
             Expanded(
               child: StreamBuilder<List<DestinationModel>>(
                 stream: _destinationService.getPublishedDestinations(),
@@ -155,28 +192,38 @@ class _SearchScreenState extends State<SearchScreen> {
                             'Tìm kiếm gần đây',
                             style: AppTextStyles.headlineSmall,
                           ),
-                          GestureDetector(
-                            onTap: () =>
-                                setState(() => _recentSearches.clear()),
-                            child: Text(
-                              'XÓA TẤT CẢ',
-                              style: AppTextStyles.link.copyWith(fontSize: 12),
+                          if (_recentSearches.isNotEmpty)
+                            GestureDetector(
+                              onTap: _clearSearchHistory,
+                              child: Text(
+                                'XÓA TẤT CẢ',
+                                style: AppTextStyles.link.copyWith(
+                                  fontSize: 12,
+                                ),
+                              ),
                             ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
-                      ..._recentSearches.map(
-                        (s) => _RecentItem(
-                          text: s,
-                          onTap: () {
-                            _controller.text = s;
-                            _onSearch(s);
-                          },
-                          onRemove: () =>
-                              setState(() => _recentSearches.remove(s)),
+                      if (_recentSearches.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            'Chưa có lịch sử tìm kiếm',
+                            style: AppTextStyles.bodySmall,
+                          ),
+                        )
+                      else
+                        ..._recentSearches.map(
+                          (search) => _RecentItem(
+                            text: search,
+                            onTap: () {
+                              _controller.text = search;
+                              _onSearch(search);
+                            },
+                            onRemove: () => _removeSearchHistory(search),
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 20),
                       Text(
                         'Gợi ý xu hướng',
@@ -206,10 +253,10 @@ class _SearchScreenState extends State<SearchScreen> {
                       else
                         _TrendingGrid(
                           destinations: trending,
-                          onTap: (d) => Navigator.pushNamed(
+                          onTap: (destination) => Navigator.pushNamed(
                             context,
                             AppRoutes.destinationDetail,
-                            arguments: d,
+                            arguments: destination,
                           ),
                         ),
                     ],
@@ -285,7 +332,6 @@ class _TrendingGrid extends StatelessWidget {
       children: [
         Row(
           children: [
-            // Big left card
             if (destinations.isNotEmpty)
               Expanded(
                 child: _TrendingCard(
@@ -296,17 +342,15 @@ class _TrendingGrid extends StatelessWidget {
                 ),
               ),
             const SizedBox(width: 8),
-            // Two stacked right cards
             if (destinations.length > 1)
               Expanded(
                 child: Column(
                   children: [
-                    if (destinations.length > 1)
-                      _TrendingCard(
-                        destination: destinations[1],
-                        height: 96,
-                        onTap: () => onTap(destinations[1]),
-                      ),
+                    _TrendingCard(
+                      destination: destinations[1],
+                      height: 96,
+                      onTap: () => onTap(destinations[1]),
+                    ),
                     const SizedBox(height: 8),
                     if (destinations.length > 2)
                       _TrendingCard(
@@ -320,7 +364,6 @@ class _TrendingGrid extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        // Wide bottom card (4th destination)
         if (destinations.length > 3)
           _TrendingCard(
             destination: destinations[3],
@@ -402,7 +445,7 @@ class _TrendingCard extends StatelessWidget {
                       Text(
                         label!,
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textWhite.withOpacity(0.8),
+                          color: AppColors.textWhite.withValues(alpha: 0.8),
                           fontSize: 9,
                         ),
                       ),

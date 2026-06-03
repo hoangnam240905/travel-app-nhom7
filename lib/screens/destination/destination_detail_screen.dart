@@ -6,6 +6,7 @@ import '../../models/destination_model.dart';
 import '../../models/review_model.dart' as app_review;
 import '../../services/auth_service.dart';
 import '../../services/favorite_service.dart';
+import '../../services/local_database_service.dart';
 import '../../services/report_service.dart';
 import '../../services/review_service.dart';
 import '../../widgets/app_image.dart';
@@ -25,6 +26,19 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
   final _reportService = ReportService();
   final _authService = AuthService();
   final _favoriteService = FavoriteService();
+  final _localDb = LocalDatabaseService.instance;
+  bool _recentSaved = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_recentSaved) return;
+    final destination =
+        ModalRoute.of(context)?.settings.arguments as DestinationModel?;
+    if (destination == null) return;
+    _recentSaved = true;
+    _saveRecentDestination(destination);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -539,6 +553,12 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
         const SnackBar(content: Text('Không thể cập nhật yêu thích')),
       );
     }
+  }
+
+  Future<void> _saveRecentDestination(DestinationModel destination) async {
+    try {
+      await _localDb.saveRecentDestination(destination);
+    } catch (_) {}
   }
 
   Future<void> _showReportDialog(app_review.ReviewModel review) async {

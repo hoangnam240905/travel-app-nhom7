@@ -8,6 +8,7 @@ class SearchBarWidget extends StatelessWidget {
   final bool readOnly;
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final VoidCallback? onFilterTap;
 
   const SearchBarWidget({
@@ -17,6 +18,7 @@ class SearchBarWidget extends StatelessWidget {
     this.readOnly = false,
     this.controller,
     this.onChanged,
+    this.onSubmitted,
     this.onFilterTap,
   });
 
@@ -40,22 +42,30 @@ class SearchBarWidget extends StatelessWidget {
         child: Row(
           children: [
             const SizedBox(width: 14),
-            const Icon(Icons.search_rounded,
-                color: AppColors.textSecondary, size: 22),
+            const Icon(
+              Icons.search_rounded,
+              color: AppColors.textSecondary,
+              size: 22,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: readOnly
-                  ? Text(hint,
-                      style: AppTextStyles.bodyMedium
-                          .copyWith(color: AppColors.textHint))
+                  ? Text(
+                      hint,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.textHint,
+                      ),
+                    )
                   : TextField(
                       controller: controller,
                       onChanged: onChanged,
+                      onSubmitted: onSubmitted,
                       style: AppTextStyles.bodyMedium,
                       decoration: InputDecoration(
                         hintText: hint,
-                        hintStyle: AppTextStyles.bodyMedium
-                            .copyWith(color: AppColors.textHint),
+                        hintStyle: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textHint,
+                        ),
                         border: InputBorder.none,
                         isDense: true,
                       ),
@@ -72,8 +82,11 @@ class SearchBarWidget extends StatelessWidget {
                     color: AppColors.primary,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.tune_rounded,
-                      color: AppColors.textWhite, size: 18),
+                  child: const Icon(
+                    Icons.tune_rounded,
+                    color: AppColors.textWhite,
+                    size: 18,
+                  ),
                 ),
               )
             else

@@ -133,6 +133,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                   SearchBarWidget(
                     controller: _controller,
                     onChanged: _onSearch,
+                    onSubmitted: _onSearch,
                     onFilterTap: () {},
                   ),
                 ],

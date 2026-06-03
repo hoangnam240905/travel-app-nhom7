@@ -22,6 +22,7 @@ class DestinationModel {
   final String status; // 'published', 'hidden', 'deleted'
   final List<String> tags;
   final List<ReviewModel> reviews;
+  final double? distanceKm;
 
   const DestinationModel({
     required this.id,
@@ -45,6 +46,7 @@ class DestinationModel {
     this.status = 'published',
     this.tags = const [],
     this.reviews = const [],
+    this.distanceKm,
   });
 
   factory DestinationModel.fromFirestore(DocumentSnapshot doc) {
@@ -74,6 +76,9 @@ class DestinationModel {
       longitude: _doubleFrom(data['longitude']),
       status: _stringFrom(data['status'], fallback: 'published'),
       tags: _stringListFrom(data['tags']),
+      distanceKm: data['distanceKm'] == null
+          ? null
+          : _doubleFrom(data['distanceKm']),
     );
   }
 
@@ -124,7 +129,12 @@ class DestinationModel {
     return const [];
   }
 
-  DestinationModel copyWith({bool? isFavorite, String? status}) {
+  DestinationModel copyWith({
+    bool? isFavorite,
+    String? status,
+    double? distanceKm,
+    bool clearDistanceKm = false,
+  }) {
     return DestinationModel(
       id: id,
       name: name,
@@ -147,6 +157,7 @@ class DestinationModel {
       status: status ?? this.status,
       tags: tags,
       reviews: reviews,
+      distanceKm: clearDistanceKm ? null : distanceKm ?? this.distanceKm,
     );
   }
 }

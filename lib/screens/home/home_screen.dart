@@ -4,6 +4,8 @@ import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/destination_model.dart';
 import '../../services/destination_service.dart';
+import '../../services/local_database_service.dart';
+import '../../services/location_service.dart';
 import '../../widgets/app_image.dart';
 import '../../widgets/destination_card_horizontal.dart';
 import '../../widgets/search_bar_widget.dart';
@@ -18,6 +20,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _destinationService = DestinationService();
+  final _locationService = LocationService();
+  final _localDb = LocalDatabaseService.instance;
   final List<String> _categories = [
     'Biển đảo',
     'Di tích',
@@ -31,6 +35,9 @@ class _HomeScreenState extends State<HomeScreen> {
     Icons.restaurant_rounded,
   ];
   String _activeCategory = '';
+  Future<_NearbyResult>? _nearbyFuture;
+  String _nearbySourceKey = '';
+  String _cachedDestinationsKey = '';
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
     BuildContext context,
     List<DestinationModel> destinations,
   ) {
-    final nearby = _getNearbyDestinations(destinations);
+    _cacheDestinations(destinations);
     final topRated = _getTopRatedDestinations(destinations);
     final bac = _getDestinationsByRegion(destinations, 'Miền Bắc');
     final trung = _getDestinationsByRegion(destinations, 'Miền Trung');
@@ -316,22 +323,72 @@ class _HomeScreenState extends State<HomeScreen> {
           SliverToBoxAdapter(
             child: SizedBox(
               height: 200,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                scrollDirection: Axis.horizontal,
-                itemCount: nearby.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 14),
-                itemBuilder: (ctx, i) => DestinationCardHorizontal(
-                  destination: nearby[i],
-                  badge: nearby[i].distance.isNotEmpty
-                      ? nearby[i].distance
-                      : null,
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.destinationDetail,
-                    arguments: nearby[i],
-                  ),
-                ),
+              child: FutureBuilder<_NearbyResult>(
+                future: _nearbyFor(destinations),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting &&
+                      !snapshot.hasData) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    );
+                  }
+
+                  final result =
+                      snapshot.data ??
+                      _NearbyResult(
+                        destinations: destinations.take(5).toList(),
+                      );
+                  if (result.destinations.isEmpty) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20),
+                        child: Text('Chưa có địa danh gần bạn'),
+                      ),
+                    );
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (result.message.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Text(
+                            result.message,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      if (result.message.isNotEmpty) const SizedBox(height: 8),
+                      Expanded(
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: result.destinations.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(width: 14),
+                          itemBuilder: (ctx, i) {
+                            final destination = result.destinations[i];
+                            return DestinationCardHorizontal(
+                              destination: destination,
+                              badge: _distanceBadge(destination),
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.destinationDetail,
+                                arguments: destination,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -444,10 +501,82 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<DestinationModel> _getNearbyDestinations(
+  Future<_NearbyResult> _nearbyFor(List<DestinationModel> destinations) {
+    final sourceKey = destinations
+        .map(
+          (destination) =>
+              '${destination.id}:${destination.latitude}:${destination.longitude}',
+        )
+        .join('|');
+
+    if (_nearbyFuture == null || _nearbySourceKey != sourceKey) {
+      _nearbySourceKey = sourceKey;
+      _nearbyFuture = _loadNearbyDestinations(destinations);
+    }
+    return _nearbyFuture!;
+  }
+
+  Future<_NearbyResult> _loadNearbyDestinations(
     List<DestinationModel> destinations,
-  ) {
-    return destinations.take(4).toList();
+  ) async {
+    final fallback = destinations.take(5).toList();
+    final position = await _locationService.getCurrentPosition();
+    if (position == null) {
+      return _NearbyResult(
+        destinations: fallback,
+        message:
+            'Không thể lấy vị trí hiện tại. Vui lòng cấp quyền vị trí để xem địa danh gần bạn.',
+      );
+    }
+
+    final nearby = destinations.where(_hasValidCoordinate).map((destination) {
+      final distanceKm = _locationService.calculateDistanceKm(
+        position.latitude,
+        position.longitude,
+        destination.latitude,
+        destination.longitude,
+      );
+      return destination.copyWith(distanceKm: distanceKm);
+    }).toList();
+
+    nearby.sort(
+      (a, b) => (a.distanceKm ?? double.infinity).compareTo(
+        b.distanceKm ?? double.infinity,
+      ),
+    );
+
+    if (nearby.isEmpty) {
+      return _NearbyResult(
+        destinations: fallback,
+        message: 'Chưa có địa danh nào có tọa độ hợp lệ để tính khoảng cách.',
+      );
+    }
+
+    return _NearbyResult(destinations: nearby.take(10).toList());
+  }
+
+  bool _hasValidCoordinate(DestinationModel destination) {
+    return destination.latitude != 0 && destination.longitude != 0;
+  }
+
+  String? _distanceBadge(DestinationModel destination) {
+    final distanceKm = destination.distanceKm;
+    if (distanceKm != null) {
+      return 'Cách bạn ${distanceKm.toStringAsFixed(1)} km';
+    }
+    if (destination.distance.isNotEmpty) return destination.distance;
+    return null;
+  }
+
+  void _cacheDestinations(List<DestinationModel> destinations) {
+    final key = destinations.map((destination) => destination.id).join('|');
+    if (key.isEmpty || key == _cachedDestinationsKey) return;
+    _cachedDestinationsKey = key;
+    Future.microtask(() async {
+      try {
+        await _localDb.cacheDestinations(destinations);
+      } catch (_) {}
+    });
   }
 
   List<DestinationModel> _getTopRatedDestinations(
@@ -469,6 +598,13 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 // ── Region card ─────────────────────────────────────────────────────────────
+class _NearbyResult {
+  final List<DestinationModel> destinations;
+  final String message;
+
+  const _NearbyResult({required this.destinations, this.message = ''});
+}
+
 class _RegionCard extends StatelessWidget {
   final String title;
   final String subtitle;

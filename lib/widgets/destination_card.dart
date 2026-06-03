@@ -151,6 +151,26 @@ class DestinationCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (destination.distanceKm != null) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.near_me_outlined,
+                          color: AppColors.primary,
+                          size: 13,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Cách bạn ${destination.distanceKm!.toStringAsFixed(1)} km',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
