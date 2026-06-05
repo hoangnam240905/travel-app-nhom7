@@ -1,4 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
@@ -15,7 +17,9 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _fullNameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController(text: '+84392410917');
   final _passCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   final _authService = AuthService();
@@ -23,53 +27,72 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
+    _fullNameCtrl.dispose();
     _emailCtrl.dispose();
+    _phoneCtrl.dispose();
     _passCtrl.dispose();
     _confirmCtrl.dispose();
     super.dispose();
   }
 
-  void _onRegister() async {
+  Future<void> _onRegister() async {
     if (!_formKey.currentState!.validate()) return;
+
     setState(() => _isLoading = true);
     try {
-      final credential = await _authService.registerWithEmailPassword(
-        _emailCtrl.text,
-        _passCtrl.text,
-      );
-      final uid = credential.user?.uid;
-      if (uid == null) throw Exception('Không thể tạo tài khoản');
-
-      await _authService.createUserProfile(
-        uid: uid,
-        email: credential.user?.email ?? _emailCtrl.text,
+      await _authService.registerWithEmailAndPhone(
+        fullName: _fullNameCtrl.text,
+        email: _emailCtrl.text,
+        password: _passCtrl.text,
+        phone: _phoneCtrl.text,
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Đã tạo tài khoản và gửi email xác minh. Vui lòng tiếp tục xác minh số điện thoại.',
+          ),
+          backgroundColor: AppColors.success,
+        ),
+      );
+      Navigator.pushReplacementNamed(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Đăng ký thành công')));
-      Navigator.pushReplacementNamed(context, AppRoutes.main);
+        AppRoutes.otpVerification,
+        arguments: {
+          'mode': 'linkPhoneAfterRegister',
+          'phone': _phoneCtrl.text.trim(),
+        },
+      );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(_messageFrom(e))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_messageFrom(e)),
+          backgroundColor: AppColors.danger,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
   String _messageFrom(Object error) {
-    final text = error.toString();
-    if (text.contains('email-already-in-use')) {
-      return 'Email này đã được đăng ký';
+    if (error is FirebaseAuthException) {
+      switch (error.code) {
+        case 'email-already-in-use':
+          return 'Email này đã được đăng ký';
+        case 'invalid-email':
+          return 'Email không hợp lệ';
+        case 'weak-password':
+          return 'Mật khẩu quá yếu';
+        case 'network-request-failed':
+          return 'Không có kết nối mạng. Vui lòng thử lại.';
+        default:
+          return error.message ?? 'Không thể đăng ký. Vui lòng thử lại.';
+      }
     }
-    if (text.contains('invalid-email')) return 'Email không hợp lệ';
-    if (text.contains('weak-password')) return 'Mật khẩu quá yếu';
-    return text.startsWith('Exception: ')
-        ? text.replaceFirst('Exception: ', '')
-        : 'Không thể đăng ký. Vui lòng thử lại.';
+    return error.toString().replaceFirst('Exception: ', '');
   }
 
   @override
@@ -79,7 +102,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // App bar
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
@@ -94,7 +116,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
+                            color: Colors.black.withValues(alpha: 0.06),
                             blurRadius: 6,
                           ),
                         ],
@@ -109,7 +131,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ],
               ),
             ),
-
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -127,15 +148,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Bắt đầu hành trình khám phá cùng The Curator.',
+                        'Đăng ký bằng email và số điện thoại quốc tế. Số test hiện tại: +84392410917, OTP: 123456.',
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 32),
-
+                      const SizedBox(height: 28),
                       AppTextField(
-                        hint: 'Email hoặc Số điện thoại',
+                        hint: 'Họ tên',
+                        controller: _fullNameCtrl,
+                        keyboardType: TextInputType.name,
+                        prefixIcon: const Icon(
+                          Icons.person_outline_rounded,
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Vui lòng nhập họ tên';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      AppTextField(
+                        hint: 'Email',
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
                         prefixIcon: const Icon(
@@ -143,12 +180,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           color: AppColors.textSecondary,
                           size: 20,
                         ),
-                        validator: (v) => (v == null || v.isEmpty)
-                            ? 'Vui lòng nhập email'
-                            : null,
+                        validator: _validateEmail,
                       ),
                       const SizedBox(height: 16),
-
+                      AppTextField(
+                        hint: '+84392410917',
+                        controller: _phoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        prefixIcon: const Icon(
+                          Icons.phone_iphone_rounded,
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
+                        validator: _validatePhone,
+                      ),
+                      const SizedBox(height: 16),
                       AppTextField(
                         hint: 'Mật khẩu',
                         controller: _passCtrl,
@@ -158,12 +204,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           color: AppColors.textSecondary,
                           size: 20,
                         ),
-                        validator: (v) => (v == null || v.length < 6)
+                        validator: (value) => value == null || value.length < 6
                             ? 'Mật khẩu tối thiểu 6 ký tự'
                             : null,
                       ),
                       const SizedBox(height: 16),
-
                       AppTextField(
                         hint: 'Xác nhận mật khẩu',
                         controller: _confirmCtrl,
@@ -173,18 +218,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           color: AppColors.textSecondary,
                           size: 20,
                         ),
-                        validator: (v) =>
-                            v != _passCtrl.text ? 'Mật khẩu không khớp' : null,
+                        validator: (value) => value != _passCtrl.text
+                            ? 'Mật khẩu không khớp'
+                            : null,
                       ),
-                      const SizedBox(height: 32),
-
+                      const SizedBox(height: 28),
                       AppButton(
                         label: 'Đăng ký',
                         isLoading: _isLoading,
                         onPressed: _onRegister,
                       ),
                       const SizedBox(height: 24),
-
                       Row(
                         children: [
                           const Expanded(child: Divider()),
@@ -199,7 +243,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ],
                       ),
                       const SizedBox(height: 20),
-
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -212,14 +255,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 color: Color(0xFFEA4335),
                               ),
                             ),
-                            onTap: () =>
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Đăng ký bằng Google chưa được hỗ trợ',
-                                    ),
-                                  ),
-                                ),
+                            onTap: () => _showUnsupported('Google'),
                           ),
                           const SizedBox(width: 20),
                           _SocialCircle(
@@ -229,19 +265,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               color: Colors.white,
                               size: 26,
                             ),
-                            onTap: () =>
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Đăng ký bằng Facebook chưa được hỗ trợ',
-                                    ),
-                                  ),
-                                ),
+                            onTap: () => _showUnsupported('Facebook'),
                           ),
                         ],
                       ),
                       const SizedBox(height: 32),
-
                       Center(
                         child: RichText(
                           text: TextSpan(
@@ -277,6 +305,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
     );
   }
+
+  void _showUnsupported(String provider) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Đăng ký bằng $provider chưa được hỗ trợ')),
+    );
+  }
 }
 
 class _SocialCircle extends StatelessWidget {
@@ -297,7 +331,10 @@ class _SocialCircle extends StatelessWidget {
           color: color ?? AppColors.surface,
           shape: BoxShape.circle,
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 8),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 8,
+            ),
           ],
           border: color == null ? Border.all(color: AppColors.border) : null,
         ),
@@ -305,4 +342,25 @@ class _SocialCircle extends StatelessWidget {
       ),
     );
   }
+}
+
+String? _validateEmail(String? value) {
+  final email = value?.trim() ?? '';
+  if (email.isEmpty) return 'Vui lòng nhập email';
+  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+    return 'Email không hợp lệ';
+  }
+  return null;
+}
+
+String? _validatePhone(String? value) {
+  final phone = value?.trim() ?? '';
+  if (phone.isEmpty) return 'Vui lòng nhập số điện thoại';
+  if (!phone.startsWith('+84')) {
+    return 'Số điện thoại phải bắt đầu bằng +84';
+  }
+  if (!RegExp(r'^\+84\d{9,10}$').hasMatch(phone)) {
+    return 'Số điện thoại phải dùng định dạng +84392410917';
+  }
+  return null;
 }

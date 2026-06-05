@@ -8,6 +8,7 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String otpVerification = '/otp-verification';
   static const String resetPassword = '/reset-password';
+  static const String emailVerification = '/email-verification';
 
   // Main shell (bottom nav)
   static const String main = '/main';

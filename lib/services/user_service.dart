@@ -152,6 +152,9 @@ class UserService {
       'likeCount': 0,
       'role': normalizedRole,
       'status': normalizedStatus,
+      'emailVerified': false,
+      'phoneVerified': false,
+      'authProviders': ['password'],
       'updatedAt': FieldValue.serverTimestamp(),
     };
     if (!existing.exists) {
@@ -174,6 +177,33 @@ class UserService {
       role: 'staff',
       status: 'active',
     );
+  }
+
+  Future<void> updateEmailVerified(String uid, bool verified) {
+    return _users.doc(uid).set({
+      'emailVerified': verified,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> updatePhoneVerified(String uid, bool verified) {
+    return _users.doc(uid).set({
+      'phoneVerified': verified,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> addAuthProvider(String uid, String provider) {
+    return _users.doc(uid).set({
+      'authProviders': FieldValue.arrayUnion([provider.trim()]),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> updateLastLoginAt(String uid) {
+    return _users.doc(uid).set({
+      'lastLoginAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   int _roleWeight(String role) {

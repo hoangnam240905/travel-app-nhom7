@@ -12,6 +12,9 @@ class UserModel {
   final int likeCount;
   final String role; // 'user', 'admin', 'staff'
   final String status; // 'active', 'locked'
+  final bool emailVerified;
+  final bool phoneVerified;
+  final List<String> authProviders;
 
   const UserModel({
     required this.id,
@@ -25,6 +28,9 @@ class UserModel {
     this.likeCount = 0,
     this.role = 'user',
     this.status = 'active',
+    this.emailVerified = false,
+    this.phoneVerified = false,
+    this.authProviders = const [],
   });
 
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
@@ -45,6 +51,9 @@ class UserModel {
       likeCount: _intFrom(data['likeCount']),
       role: _stringFrom(data['role'], fallback: 'user'),
       status: _stringFrom(data['status'], fallback: 'active'),
+      emailVerified: _boolFrom(data['emailVerified']),
+      phoneVerified: _boolFrom(data['phoneVerified']),
+      authProviders: _stringListFrom(data['authProviders']),
     );
   }
 
@@ -61,6 +70,9 @@ class UserModel {
       'likeCount': likeCount,
       'role': role,
       'status': status,
+      'emailVerified': emailVerified,
+      'phoneVerified': phoneVerified,
+      'authProviders': authProviders,
     };
   }
 
@@ -74,6 +86,19 @@ class UserModel {
     return 0;
   }
 
+  static bool _boolFrom(dynamic value) {
+    if (value is bool) return value;
+    if (value is String) return value.toLowerCase() == 'true';
+    return false;
+  }
+
+  static List<String> _stringListFrom(dynamic value) {
+    if (value is Iterable) {
+      return value.map((item) => item.toString()).toList();
+    }
+    return const [];
+  }
+
   UserModel copyWith({
     String? fullName,
     String? email,
@@ -82,6 +107,9 @@ class UserModel {
     String? bio,
     String? role,
     String? status,
+    bool? emailVerified,
+    bool? phoneVerified,
+    List<String>? authProviders,
   }) {
     return UserModel(
       id: id,
@@ -95,6 +123,9 @@ class UserModel {
       likeCount: likeCount,
       role: role ?? this.role,
       status: status ?? this.status,
+      emailVerified: emailVerified ?? this.emailVerified,
+      phoneVerified: phoneVerified ?? this.phoneVerified,
+      authProviders: authProviders ?? this.authProviders,
     );
   }
 }

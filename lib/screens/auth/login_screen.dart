@@ -1,8 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
+import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
@@ -16,14 +18,14 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailCtrl = TextEditingController();
+  final _identifierCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _authService = AuthService();
   bool _isLoading = false;
 
   @override
   void dispose() {
-    _emailCtrl.dispose();
+    _identifierCtrl.dispose();
     _passCtrl.dispose();
     super.dispose();
   }
@@ -33,84 +35,46 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final email = _emailCtrl.text.trim();
-      final password = _passCtrl.text;
-      final credential = await _authService.signInWithEmailPassword(
-        email,
-        password,
+      final user = await _authService.signInWithEmailOrPhoneAndPassword(
+        _identifierCtrl.text,
+        _passCtrl.text,
       );
-      final uid = credential.user?.uid ?? _authService.currentFirebaseUser?.uid;
-
-      if (uid == null) {
-        await _authService.signOut();
-        if (!mounted) return;
-        _showLoginError('Không tìm thấy hồ sơ người dùng');
-        return;
-      }
-
-      final authEmail = credential.user?.email ?? email;
-      final appUser =
-          await _authService.getUserByUid(uid) ??
-          await _authService.getUserByEmail(authEmail);
       if (!mounted) return;
-
-      if (appUser == null) {
-        await _authService.signOut();
-        if (!mounted) return;
-        _showLoginError('Không tìm thấy hồ sơ người dùng');
-        return;
+      if (!user.emailVerified) {
+        _showMessage(
+          'Email chưa xác minh. Bạn vẫn được đăng nhập để demo, nhưng hãy kiểm tra hộp thư.',
+        );
       }
-
-      final status = appUser.status.trim().toLowerCase();
-      if (status == 'locked' || status == 'banned') {
-        await _authService.signOut();
-        if (!mounted) return;
-        _showLoginError('Tài khoản đã bị khóa');
-        return;
-      }
-
-      if (status != 'active') {
-        await _authService.signOut();
-        if (!mounted) return;
-        _showLoginError('Trạng thái tài khoản không hợp lệ');
-        return;
-      }
-
-      final role = appUser.role.trim().toLowerCase();
-      if (role != 'admin' && role != 'staff' && role != 'user') {
-        await _authService.signOut();
-        if (!mounted) return;
-        _showLoginError('Tài khoản chưa được phân quyền');
-        return;
-      }
-
-      try {
-        await _authService.updateLastLogin(appUser.id);
-      } catch (_) {}
-
-      if (!mounted) return;
-      if (role == 'admin') {
-        Navigator.pushReplacementNamed(context, AppRoutes.adminDashboard);
-      } else if (role == 'staff') {
-        Navigator.pushReplacementNamed(context, AppRoutes.staffHome);
-      } else {
-        Navigator.pushReplacementNamed(context, AppRoutes.main);
-      }
+      _routeByRole(user);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      _showLoginError(_firebaseAuthMessage(e));
-    } catch (_) {
+      _showMessage(_firebaseAuthMessage(e), isError: true);
+    } catch (e) {
       if (!mounted) return;
-      _showLoginError('Đăng nhập thất bại. Vui lòng thử lại.');
+      _showMessage(_plainError(e), isError: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  void _showLoginError(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+  void _routeByRole(UserModel user) {
+    final role = user.role.trim().toLowerCase();
+    if (role == 'admin') {
+      Navigator.pushReplacementNamed(context, AppRoutes.adminDashboard);
+    } else if (role == 'staff') {
+      Navigator.pushReplacementNamed(context, AppRoutes.staffHome);
+    } else {
+      Navigator.pushReplacementNamed(context, AppRoutes.main);
+    }
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AppColors.danger : null,
+      ),
+    );
   }
 
   String _firebaseAuthMessage(FirebaseAuthException e) {
@@ -122,12 +86,16 @@ class _LoginScreenState extends State<LoginScreen> {
       case 'user-not-found':
       case 'wrong-password':
       case 'invalid-credential':
-        return 'Email hoặc mật khẩu không đúng';
+        return 'Email/số điện thoại hoặc mật khẩu không đúng';
       case 'network-request-failed':
         return 'Không có kết nối mạng. Vui lòng thử lại.';
       default:
-        return 'Đăng nhập thất bại. Vui lòng thử lại.';
+        return e.message ?? 'Đăng nhập thất bại. Vui lòng thử lại.';
     }
+  }
+
+  String _plainError(Object error) {
+    return error.toString().replaceFirst('Exception: ', '');
   }
 
   @override
@@ -136,7 +104,6 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: AppColors.surface,
       body: Column(
         children: [
-          // Hero image header
           Stack(
             children: [
               Container(
@@ -168,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: AppColors.surface.withOpacity(0.9),
+                        color: AppColors.surface.withValues(alpha: 0.9),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -182,8 +149,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ],
           ),
-
-          // Form
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
@@ -200,29 +165,25 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Đăng nhập để bắt đầu hành trình của bạn',
+                      'Có thể nhập email hoặc số điện thoại dạng +84...',
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: AppColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 28),
-
                     AppTextField(
-                      hint: 'Nhập email hoặc số điện thoại',
-                      label: 'Email hoặc Số điện thoại',
-                      controller: _emailCtrl,
+                      hint: 'Email hoặc số điện thoại',
+                      label: 'Email hoặc số điện thoại',
+                      controller: _identifierCtrl,
                       keyboardType: TextInputType.emailAddress,
                       prefixIcon: const Icon(
-                        Icons.mail_outline_rounded,
+                        Icons.person_search_outlined,
                         color: AppColors.textSecondary,
                         size: 20,
                       ),
-                      validator: (v) => (v == null || v.isEmpty)
-                          ? 'Vui lòng nhập email'
-                          : null,
+                      validator: _validateIdentifier,
                     ),
                     const SizedBox(height: 16),
-
                     AppTextField(
                       hint: 'Nhập mật khẩu của bạn',
                       label: 'Mật khẩu',
@@ -233,12 +194,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: AppColors.textSecondary,
                         size: 20,
                       ),
-                      validator: (v) => (v == null || v.length < 6)
+                      validator: (value) => value == null || value.length < 6
                           ? 'Mật khẩu tối thiểu 6 ký tự'
                           : null,
                     ),
                     const SizedBox(height: 10),
-
                     Align(
                       alignment: Alignment.centerRight,
                       child: GestureDetector(
@@ -253,14 +213,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-
                     AppButton(
                       label: 'Đăng nhập',
                       isLoading: _isLoading,
                       onPressed: _onLogin,
                     ),
                     const SizedBox(height: 24),
-
                     Row(
                       children: [
                         const Expanded(child: Divider()),
@@ -277,15 +235,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                     const SizedBox(height: 20),
-
-                    // Social buttons row
                     Row(
                       children: [
                         Expanded(
                           child: _SocialButton(
                             label: 'Google',
                             icon: _googleIcon(),
-                            onTap: () => _showLoginError(
+                            onTap: () => _showMessage(
                               'Đăng nhập Google chưa được hỗ trợ',
                             ),
                           ),
@@ -299,7 +255,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               color: Color(0xFF1877F2),
                               size: 22,
                             ),
-                            onTap: () => _showLoginError(
+                            onTap: () => _showMessage(
                               'Đăng nhập Facebook chưa được hỗ trợ',
                             ),
                           ),
@@ -307,7 +263,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                     const SizedBox(height: 28),
-
                     Center(
                       child: RichText(
                         text: TextSpan(
@@ -440,4 +395,20 @@ class _HaLongMiniPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+String? _validateIdentifier(String? value) {
+  final text = value?.trim() ?? '';
+  if (text.isEmpty) return 'Vui lòng nhập email hoặc số điện thoại';
+  if (text.contains('@')) {
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
+      return 'Email không hợp lệ';
+    }
+    return null;
+  }
+  if (!text.startsWith('+84')) return 'Số điện thoại phải bắt đầu bằng +84';
+  if (!RegExp(r'^\+84\d{9,10}$').hasMatch(text)) {
+    return 'Số điện thoại phải dùng định dạng +84392410917';
+  }
+  return null;
 }
