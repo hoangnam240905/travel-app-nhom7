@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/notification_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/destination_service.dart';
 import '../../services/notification_service.dart';
 
 class NotificationScreen extends StatelessWidget {
@@ -11,6 +13,7 @@ class NotificationScreen extends StatelessWidget {
 
   static final NotificationService _notificationService = NotificationService();
   static final AuthService _authService = AuthService();
+  static final DestinationService _destinationService = DestinationService();
 
   @override
   Widget build(BuildContext context) {
@@ -109,12 +112,67 @@ class NotificationScreen extends StatelessWidget {
                             );
                           }
                         }
+                        if (!context.mounted) return;
+                        await _openNotificationTarget(context, notification);
                       },
                     );
                   },
                 );
               },
             ),
+    );
+  }
+
+  static Future<void> _openNotificationTarget(
+    BuildContext context,
+    NotificationModel notification,
+  ) async {
+    final destinationId = notification.destinationId.trim();
+    if (destinationId.isNotEmpty) {
+      try {
+        final destination = await _destinationService.getDestinationById(
+          destinationId,
+        );
+        if (!context.mounted) return;
+        if (destination == null || destination.status == 'deleted') {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Không tìm thấy địa danh liên quan')),
+          );
+          return;
+        }
+        Navigator.pushNamed(
+          context,
+          AppRoutes.destinationDetail,
+          arguments: destination,
+        );
+        return;
+      } catch (_) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Không thể mở nội dung thông báo')),
+        );
+        return;
+      }
+    }
+
+    final routeName = notification.routeName.trim();
+    if (routeName == AppRoutes.itineraryList) {
+      Navigator.pushNamed(context, AppRoutes.itineraryList);
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(notification.title),
+        content: Text(notification.body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Đóng'),
+          ),
+        ],
+      ),
     );
   }
 }

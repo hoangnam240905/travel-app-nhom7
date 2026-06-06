@@ -4,6 +4,7 @@ import 'home/home_screen.dart';
 import 'home/search_screen.dart';
 import 'profile/profile_screen.dart';
 import 'destination/favorites_screen.dart';
+import 'itinerary/itinerary_list_screen.dart';
 
 /// Main shell that wraps the bottom navigation tabs
 class MainShell extends StatefulWidget {
@@ -20,6 +21,7 @@ class _MainShellState extends State<MainShell> {
     HomeScreen(),
     SearchScreen(),
     FavoritesScreen(),
+    ItineraryListScreen(),
     ProfileScreen(),
   ];
 

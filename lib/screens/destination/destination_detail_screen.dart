@@ -443,11 +443,7 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                         const SizedBox(height: 16),
                         AppButton(
                           label: 'Viết đánh giá',
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.writeReview,
-                            arguments: destination,
-                          ),
+                          onPressed: () => _openWriteReview(destination),
                         ),
                         const SizedBox(height: 16),
                         StreamBuilder<List<app_review.ReviewModel>>(
@@ -493,7 +489,10 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                                     userId != null && review.userId == userId;
                                 return _ReviewItem(
                                   review: review,
+                                  currentUserId: userId,
                                   canReport: !isOwnReview,
+                                  onReact: (reaction) =>
+                                      _reactToReview(review, reaction),
                                   onReport: () => _showReportDialog(review),
                                 );
                               }).toList(),
@@ -561,6 +560,56 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
     try {
       await _localDb.saveRecentDestination(destination);
     } catch (_) {}
+  }
+
+  Future<void> _openWriteReview(DestinationModel destination) async {
+    final user = await _authService.getCurrentAppUser();
+    if (!mounted) return;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vui lòng đăng nhập để viết đánh giá')),
+      );
+      return;
+    }
+
+    final existing = await _reviewService.getUserReviewForDestination(
+      destination.id,
+      user.id,
+    );
+    if (!mounted) return;
+    if (existing != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Bạn đã đánh giá địa danh này')),
+      );
+      return;
+    }
+
+    Navigator.pushNamed(context, AppRoutes.writeReview, arguments: destination);
+  }
+
+  Future<void> _reactToReview(
+    app_review.ReviewModel review,
+    String reaction,
+  ) async {
+    final userId = _authService.currentFirebaseUser?.uid;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vui lòng đăng nhập để tương tác')),
+      );
+      return;
+    }
+    try {
+      await _reviewService.toggleReviewReaction(
+        reviewId: review.id,
+        userId: userId,
+        reaction: reaction,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
   }
 
   Future<void> _showReportDialog(app_review.ReviewModel review) async {
@@ -765,12 +814,16 @@ class _ServiceCard extends StatelessWidget {
 
 class _ReviewItem extends StatelessWidget {
   final app_review.ReviewModel review;
+  final String? currentUserId;
   final bool canReport;
+  final ValueChanged<String> onReact;
   final VoidCallback onReport;
 
   const _ReviewItem({
     required this.review,
+    required this.currentUserId,
     required this.canReport,
+    required this.onReact,
     required this.onReport,
   });
 
@@ -790,12 +843,14 @@ class _ReviewItem extends StatelessWidget {
             onBackgroundImageError: review.avatarUrl.isNotEmpty
                 ? (exception, stackTrace) {}
                 : null,
-            child: Text(
-              review.userName.isNotEmpty ? review.userName[0] : '?',
-              style: AppTextStyles.labelLarge.copyWith(
-                color: AppColors.primary,
-              ),
-            ),
+            child: review.avatarUrl.isEmpty
+                ? Text(
+                    review.userName.isNotEmpty ? review.userName[0] : '?',
+                    style: AppTextStyles.labelLarge.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  )
+                : null,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -836,6 +891,30 @@ class _ReviewItem extends StatelessWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    _ReactionButton(
+                      icon: Icons.thumb_up_alt_outlined,
+                      selectedIcon: Icons.thumb_up_alt_rounded,
+                      count: review.likeCount,
+                      selected:
+                          currentUserId != null &&
+                          review.likedBy.contains(currentUserId),
+                      onTap: () => onReact('like'),
+                    ),
+                    const SizedBox(width: 8),
+                    _ReactionButton(
+                      icon: Icons.thumb_down_alt_outlined,
+                      selectedIcon: Icons.thumb_down_alt_rounded,
+                      count: review.dislikeCount,
+                      selected:
+                          currentUserId != null &&
+                          review.dislikedBy.contains(currentUserId),
+                      onTap: () => onReact('dislike'),
+                    ),
+                  ],
+                ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
@@ -848,6 +927,45 @@ class _ReviewItem extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ReactionButton extends StatelessWidget {
+  final IconData icon;
+  final IconData selectedIcon;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ReactionButton({
+    required this.icon,
+    required this.selectedIcon,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              selected ? selectedIcon : icon,
+              size: 16,
+              color: selected ? AppColors.primary : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 4),
+            Text('$count', style: AppTextStyles.caption),
+          ],
+        ),
       ),
     );
   }

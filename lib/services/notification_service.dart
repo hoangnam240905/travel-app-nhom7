@@ -36,12 +36,26 @@ class NotificationService {
     return snapshot.docs.length;
   }
 
+  Stream<int> watchUnreadCount(String userId) {
+    if (userId.trim().isEmpty) return Stream.value(0);
+    return _notifications
+        .where('receiverId', isEqualTo: userId)
+        .where('isRead', isEqualTo: false)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.length);
+  }
+
   Future<void> createNotification({
     required String receiverId,
     required String title,
     required String body,
     NotificationType type = NotificationType.system,
     String imageUrl = '',
+    String targetType = '',
+    String targetId = '',
+    String destinationId = '',
+    String reviewId = '',
+    String routeName = '',
   }) async {
     if (receiverId.trim().isEmpty) return;
 
@@ -54,6 +68,11 @@ class NotificationService {
       'type': type.name,
       'isRead': false,
       'imageUrl': imageUrl.trim(),
+      'targetType': targetType.trim(),
+      'targetId': targetId.trim(),
+      'destinationId': destinationId.trim(),
+      'reviewId': reviewId.trim(),
+      'routeName': routeName.trim(),
       'createdAt': FieldValue.serverTimestamp(),
     });
   }

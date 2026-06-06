@@ -20,6 +20,11 @@ class NotificationModel {
   final NotificationType type;
   final bool isRead;
   final String? imageUrl;
+  final String targetType;
+  final String targetId;
+  final String destinationId;
+  final String reviewId;
+  final String routeName;
   final DateTime? createdAt;
 
   const NotificationModel({
@@ -32,6 +37,11 @@ class NotificationModel {
     this.type = NotificationType.system,
     this.isRead = false,
     this.imageUrl = '',
+    this.targetType = '',
+    this.targetId = '',
+    this.destinationId = '',
+    this.reviewId = '',
+    this.routeName = '',
     this.createdAt,
   }) : notificationId = notificationId ?? id,
        timeAgo = timeAgo ?? '';
@@ -52,6 +62,11 @@ class NotificationModel {
       type: _typeFrom(data['type']),
       isRead: data['isRead'] == true || data['read'] == true,
       imageUrl: _stringFrom(data['imageUrl']),
+      targetType: _stringFrom(data['targetType']),
+      targetId: _stringFrom(data['targetId']),
+      destinationId: _stringFrom(data['destinationId']),
+      reviewId: _stringFrom(data['reviewId']),
+      routeName: _stringFrom(data['routeName'] ?? data['route']),
       createdAt: createdAt,
       timeAgo: _timeAgo(createdAt),
     );
@@ -66,6 +81,11 @@ class NotificationModel {
       'type': type.name,
       'isRead': isRead,
       'imageUrl': imageUrl ?? '',
+      'targetType': targetType,
+      'targetId': targetId,
+      'destinationId': destinationId,
+      'reviewId': reviewId,
+      'routeName': routeName,
       'createdAt': createdAt == null
           ? FieldValue.serverTimestamp()
           : Timestamp.fromDate(createdAt!),
@@ -77,6 +97,11 @@ class NotificationModel {
     String? title,
     String? body,
     String? imageUrl,
+    String? targetType,
+    String? targetId,
+    String? destinationId,
+    String? reviewId,
+    String? routeName,
   }) {
     return NotificationModel(
       id: id,
@@ -88,6 +113,11 @@ class NotificationModel {
       type: type,
       isRead: isRead ?? this.isRead,
       imageUrl: imageUrl ?? this.imageUrl,
+      targetType: targetType ?? this.targetType,
+      targetId: targetId ?? this.targetId,
+      destinationId: destinationId ?? this.destinationId,
+      reviewId: reviewId ?? this.reviewId,
+      routeName: routeName ?? this.routeName,
       createdAt: createdAt,
     );
   }

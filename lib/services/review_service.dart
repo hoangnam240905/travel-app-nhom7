@@ -36,6 +36,32 @@ class ReviewService {
         });
   }
 
+  Stream<ReviewModel?> watchUserReviewForDestination(
+    String destinationId,
+    String userId,
+  ) {
+    if (destinationId.isEmpty || userId.isEmpty) return Stream.value(null);
+    final reviewId = '${destinationId}_$userId';
+    return _reviews.doc(reviewId).snapshots().map((doc) {
+      if (!doc.exists) return null;
+      final review = ReviewModel.fromFirestore(doc);
+      if (review.status.trim().toLowerCase() == 'deleted') return null;
+      return review;
+    });
+  }
+
+  Future<ReviewModel?> getUserReviewForDestination(
+    String destinationId,
+    String userId,
+  ) async {
+    if (destinationId.isEmpty || userId.isEmpty) return null;
+    final doc = await _reviews.doc('${destinationId}_$userId').get();
+    if (!doc.exists) return null;
+    final review = ReviewModel.fromFirestore(doc);
+    if (review.status.trim().toLowerCase() == 'deleted') return null;
+    return review;
+  }
+
   Stream<List<ReviewModel>> getReviewsByUserId(String userId) {
     return _reviews.where('userId', isEqualTo: userId).snapshots().map((
       snapshot,
@@ -106,6 +132,83 @@ class ReviewService {
     data['updatedAt'] = FieldValue.serverTimestamp();
     await _reviews.doc(reviewId).set(data);
     await updateDestinationRating(destination.id);
+  }
+
+  Future<void> toggleReviewReaction({
+    required String reviewId,
+    required String userId,
+    required String reaction,
+  }) async {
+    if (userId.trim().isEmpty) {
+      throw Exception('Vui lòng đăng nhập để tương tác đánh giá');
+    }
+    if (reaction != 'like' && reaction != 'dislike') {
+      throw Exception('Tương tác không hợp lệ');
+    }
+
+    final reviewRef = _reviews.doc(reviewId);
+    var shouldNotifyLike = false;
+    var receiverId = '';
+    var destinationId = '';
+    var destinationName = '';
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(reviewRef);
+      if (!snapshot.exists) throw Exception('Không tìm thấy đánh giá');
+
+      final review = ReviewModel.fromFirestore(snapshot);
+      final status = review.status.trim().toLowerCase();
+      if (status != 'visible') {
+        throw Exception('Không thể tương tác đánh giá này');
+      }
+
+      final likedBy = review.likedBy.toSet();
+      final dislikedBy = review.dislikedBy.toSet();
+
+      if (reaction == 'like') {
+        if (likedBy.contains(userId)) {
+          likedBy.remove(userId);
+        } else {
+          likedBy.add(userId);
+          dislikedBy.remove(userId);
+          shouldNotifyLike = review.userId != userId;
+          receiverId = review.userId;
+          destinationId = review.destinationId;
+          destinationName = review.destinationName;
+        }
+      } else {
+        if (dislikedBy.contains(userId)) {
+          dislikedBy.remove(userId);
+        } else {
+          dislikedBy.add(userId);
+          likedBy.remove(userId);
+        }
+      }
+
+      transaction.update(reviewRef, {
+        'likedBy': likedBy.toList(),
+        'dislikedBy': dislikedBy.toList(),
+        'likeCount': likedBy.length,
+        'dislikeCount': dislikedBy.length,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+
+    if (shouldNotifyLike && receiverId.isNotEmpty) {
+      try {
+        await NotificationService(firestore: _firestore).createNotification(
+          receiverId: receiverId,
+          title: 'Đánh giá của bạn có lượt thích mới',
+          body: destinationName.isEmpty
+              ? 'Một người dùng đã thích đánh giá của bạn.'
+              : 'Một người dùng đã thích đánh giá của bạn tại $destinationName.',
+          type: NotificationType.like,
+          targetType: 'review',
+          targetId: reviewId,
+          reviewId: reviewId,
+          destinationId: destinationId,
+        );
+      } catch (_) {}
+    }
   }
 
   Future<void> updateReview({

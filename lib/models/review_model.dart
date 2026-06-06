@@ -13,6 +13,10 @@ class ReviewModel {
   final List<String> imageUrls;
   final String status;
   final int reportCount;
+  final int likeCount;
+  final int dislikeCount;
+  final List<String> likedBy;
+  final List<String> dislikedBy;
   final String reply;
   final String repliedBy;
   final String repliedByName;
@@ -36,6 +40,10 @@ class ReviewModel {
     this.imageUrls = const [],
     this.status = 'visible',
     this.reportCount = 0,
+    this.likeCount = 0,
+    this.dislikeCount = 0,
+    this.likedBy = const [],
+    this.dislikedBy = const [],
     this.reply = '',
     this.repliedBy = '',
     this.repliedByName = '',
@@ -68,6 +76,10 @@ class ReviewModel {
       imageUrls: _stringListFrom(data['imageUrls']),
       status: _stringFrom(data['status'], fallback: 'visible'),
       reportCount: _intFrom(data['reportCount']),
+      likeCount: _intFrom(data['likeCount']),
+      dislikeCount: _intFrom(data['dislikeCount']),
+      likedBy: _stringListFrom(data['likedBy']),
+      dislikedBy: _stringListFrom(data['dislikedBy']),
       reply: _stringFrom(data['reply']),
       repliedBy: _stringFrom(data['repliedBy']),
       repliedByName: _stringFrom(data['repliedByName']),
@@ -93,6 +105,10 @@ class ReviewModel {
       'imageUrls': imageUrls,
       'status': status,
       'reportCount': reportCount,
+      'likeCount': likeCount,
+      'dislikeCount': dislikeCount,
+      'likedBy': likedBy,
+      'dislikedBy': dislikedBy,
       'reply': reply,
       'repliedBy': repliedBy,
       'repliedByName': repliedByName,

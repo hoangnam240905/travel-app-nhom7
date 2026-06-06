@@ -51,7 +51,6 @@ class ReportService {
 
       transaction.update(reviewRef, {
         'reportCount': FieldValue.increment(1),
-        'status': 'reported',
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });

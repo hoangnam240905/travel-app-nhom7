@@ -8,6 +8,7 @@ import '../../services/auth_service.dart';
 import '../../services/destination_service.dart';
 import '../../services/local_database_service.dart';
 import '../../services/location_service.dart';
+import '../../services/notification_service.dart';
 import '../../widgets/app_image.dart';
 import '../../widgets/destination_card_horizontal.dart';
 import '../../widgets/search_bar_widget.dart';
@@ -542,6 +543,7 @@ class _HomeScreenState extends State<HomeScreen> {
 // ── Region card ─────────────────────────────────────────────────────────────
 class _UserGreeting extends StatelessWidget {
   final AuthService authService;
+  static final NotificationService _notificationService = NotificationService();
 
   const _UserGreeting({required this.authService});
 
@@ -597,31 +599,9 @@ class _UserGreeting extends StatelessWidget {
                 ),
               ),
             ),
-            IconButton(
-              onPressed: () =>
-                  Navigator.pushNamed(context, AppRoutes.notifications),
-              icon: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  const Icon(
-                    Icons.notifications_outlined,
-                    color: AppColors.textPrimary,
-                    size: 26,
-                  ),
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: const BoxDecoration(
-                        color: AppColors.danger,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            _NotificationIconButton(
+              userId: user?.id ?? authService.currentFirebaseUser?.uid,
+              notificationService: _notificationService,
             ),
           ],
         );
@@ -640,6 +620,67 @@ class _UserGreeting extends StatelessWidget {
   String _initial(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
+  }
+}
+
+class _NotificationIconButton extends StatelessWidget {
+  final String? userId;
+  final NotificationService notificationService;
+
+  const _NotificationIconButton({
+    required this.userId,
+    required this.notificationService,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final id = userId?.trim() ?? '';
+    return IconButton(
+      onPressed: () => Navigator.pushNamed(context, AppRoutes.notifications),
+      icon: StreamBuilder<int>(
+        stream: id.isEmpty
+            ? Stream.value(0)
+            : notificationService.watchUnreadCount(id),
+        builder: (context, snapshot) {
+          final unread = snapshot.data ?? 0;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(
+                Icons.notifications_outlined,
+                color: AppColors.textPrimary,
+                size: 26,
+              ),
+              if (unread > 0)
+                Positioned(
+                  top: -7,
+                  right: -8,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 18),
+                    height: 18,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    decoration: const BoxDecoration(
+                      color: AppColors.danger,
+                      borderRadius: BorderRadius.all(Radius.circular(999)),
+                    ),
+                    child: Center(
+                      child: Text(
+                        unread > 99 ? '99+' : '$unread',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }
 
