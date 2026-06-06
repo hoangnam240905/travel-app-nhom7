@@ -6,6 +6,7 @@ import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
+import '../../utils/contact_normalizer.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -164,7 +165,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           color: AppColors.textSecondary,
                           size: 20,
                         ),
-                        validator: isEmail ? _validateEmail : _validatePhone,
+                        validator: isEmail
+                            ? _validateEmailStrict
+                            : _validatePhoneStrict,
                       ),
                       if (!isEmail) ...[
                         const SizedBox(height: 8),
@@ -276,7 +279,7 @@ class _ToggleItem extends StatelessWidget {
   }
 }
 
-String? _validateEmail(String? value) {
+String? validateEmailLegacy(String? value) {
   final email = value?.trim() ?? '';
   if (email.isEmpty) return 'Vui lòng nhập email';
   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
@@ -285,7 +288,7 @@ String? _validateEmail(String? value) {
   return null;
 }
 
-String? _validatePhone(String? value) {
+String? validatePhoneLegacy(String? value) {
   final phone = value?.trim() ?? '';
   if (phone.isEmpty) return 'Vui lòng nhập số điện thoại';
   if (!phone.startsWith('+84')) return 'Số điện thoại phải bắt đầu bằng +84';
@@ -308,4 +311,12 @@ String _friendlyError(FirebaseAuthException error) {
     default:
       return error.message ?? 'Không thể đặt lại mật khẩu.';
   }
+}
+
+String? _validateEmailStrict(String? value) {
+  return ContactNormalizer.emailError(value);
+}
+
+String? _validatePhoneStrict(String? value) {
+  return ContactNormalizer.vietnamPhoneError(value);
 }

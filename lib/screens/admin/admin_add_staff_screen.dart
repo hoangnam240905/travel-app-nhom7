@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../services/user_service.dart';
+import '../../utils/contact_normalizer.dart';
 import '../../widgets/admin_action_button.dart';
 import '../../widgets/admin_form_text_field.dart';
 
@@ -63,7 +64,7 @@ class _AdminAddStaffScreenState extends State<AdminAddStaffScreen> {
         : null;
   }
 
-  String? _emailValidator(String? value) {
+  String? emailValidatorLegacy(String? value) {
     if (value == null || value.trim().isEmpty) return 'Vui lòng nhập email';
     if (!value.contains('@')) return 'Email không hợp lệ';
     return null;
@@ -128,7 +129,7 @@ class _AdminAddStaffScreenState extends State<AdminAddStaffScreen> {
                 hint: 'Nhập email staff',
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                validator: _emailValidator,
+                validator: _emailValidatorStrict,
               ),
               const SizedBox(height: 16),
               AdminFormTextField(
@@ -136,6 +137,7 @@ class _AdminAddStaffScreenState extends State<AdminAddStaffScreen> {
                 hint: 'Nhập số điện thoại',
                 controller: _phoneCtrl,
                 keyboardType: TextInputType.phone,
+                validator: _phoneValidatorStrict,
               ),
               const SizedBox(height: 32),
               Row(
@@ -162,4 +164,12 @@ class _AdminAddStaffScreenState extends State<AdminAddStaffScreen> {
       ),
     );
   }
+}
+
+String? _emailValidatorStrict(String? value) {
+  return ContactNormalizer.emailError(value);
+}
+
+String? _phoneValidatorStrict(String? value) {
+  return ContactNormalizer.vietnamPhoneError(value, required: false);
 }

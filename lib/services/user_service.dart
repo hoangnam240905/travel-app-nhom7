@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/notification_model.dart';
 import '../models/user_model.dart';
+import '../utils/contact_normalizer.dart';
 import 'notification_service.dart';
 
 class UserService {
@@ -63,10 +64,13 @@ class UserService {
       throw Exception('Vui lòng đăng nhập để cập nhật hồ sơ');
     }
 
+    final normalizedPhone = phone.trim().isEmpty
+        ? ''
+        : ContactNormalizer.normalizeVietnamPhone(phone);
     final data = <String, dynamic>{
       'uid': currentUser.uid,
       'fullName': fullName.trim(),
-      'phone': phone.trim(),
+      'phone': normalizedPhone,
       'bio': bio.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -116,6 +120,17 @@ class UserService {
   Future<void> updateUserProfile(String uid, Map<String, dynamic> data) {
     final sanitized = Map<String, dynamic>.from(data)
       ..removeWhere((key, value) => value == null);
+    if (sanitized['email'] != null) {
+      sanitized['email'] = ContactNormalizer.normalizeEmail(
+        sanitized['email'].toString(),
+      );
+    }
+    if (sanitized['phone'] != null) {
+      final phone = sanitized['phone'].toString().trim();
+      sanitized['phone'] = phone.isEmpty
+          ? ''
+          : ContactNormalizer.normalizeVietnamPhone(phone);
+    }
     sanitized['updatedAt'] = FieldValue.serverTimestamp();
     return _users.doc(uid).update(sanitized);
   }
@@ -142,11 +157,23 @@ class UserService {
 
     final userRef = _users.doc(uid.trim());
     final existing = await userRef.get();
+    final normalizedEmail = ContactNormalizer.normalizeEmail(email);
+    final normalizedPhone = phone.trim().isEmpty
+        ? ''
+        : ContactNormalizer.normalizeVietnamPhone(phone);
+    if (!ContactNormalizer.isValidEmail(normalizedEmail)) {
+      throw Exception('Email không hợp lệ');
+    }
+    if (phone.trim().isNotEmpty &&
+        !ContactNormalizer.isValidVietnamPhone(normalizedPhone)) {
+      throw Exception('Số điện thoại không hợp lệ');
+    }
+
     final data = {
       'uid': uid.trim(),
-      'email': email.trim().toLowerCase(),
+      'email': normalizedEmail,
       'fullName': fullName.trim(),
-      'phone': phone.trim(),
+      'phone': normalizedPhone,
       'avatarUrl': '',
       'bio': '',
       'reviewCount': 0,

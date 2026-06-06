@@ -149,6 +149,8 @@ class _StatsGrid extends StatelessWidget {
                 value: _formatNumber(stats.totalUsers),
                 icon: Icons.people_outline_rounded,
                 color: AppColors.primary,
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.adminUserList),
               ),
             ),
             const SizedBox(width: 12),
@@ -158,6 +160,10 @@ class _StatsGrid extends StatelessWidget {
                 value: _formatNumber(stats.totalDestinations),
                 icon: Icons.place_outlined,
                 color: AppColors.secondary,
+                onTap: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.adminDestinationList,
+                ),
               ),
             ),
           ],
@@ -171,6 +177,8 @@ class _StatsGrid extends StatelessWidget {
                 value: _formatNumber(stats.pendingReports),
                 icon: Icons.flag_outlined,
                 color: AppColors.warning,
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.adminReportList),
               ),
             ),
             const SizedBox(width: 12),
@@ -180,6 +188,8 @@ class _StatsGrid extends StatelessWidget {
                 value: _formatNumber(stats.totalReviews),
                 icon: Icons.rate_review_outlined,
                 color: AppColors.success,
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.adminReviewReply),
               ),
             ),
           ],

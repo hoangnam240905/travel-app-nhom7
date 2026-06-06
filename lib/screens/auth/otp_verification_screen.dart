@@ -8,6 +8,7 @@ import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../services/auth_service.dart';
+import '../../utils/contact_normalizer.dart';
 import '../../widgets/app_button.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
@@ -54,7 +55,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       _phone = args.trim();
     }
 
-    if (_phone.isEmpty || !_phone.startsWith('+84')) {
+    _phone = ContactNormalizer.normalizeVietnamPhone(_phone);
+    if (_phone.isEmpty || !ContactNormalizer.isValidVietnamPhone(_phone)) {
       _statusText = 'Số điện thoại không hợp lệ. Vui lòng dùng định dạng +84.';
       return;
     }

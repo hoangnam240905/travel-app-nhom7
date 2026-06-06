@@ -6,6 +6,7 @@ import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
+import '../../utils/contact_normalizer.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -60,11 +61,23 @@ class _LoginScreenState extends State<LoginScreen> {
   void _routeByRole(UserModel user) {
     final role = user.role.trim().toLowerCase();
     if (role == 'admin') {
-      Navigator.pushReplacementNamed(context, AppRoutes.adminDashboard);
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.adminDashboard,
+        (route) => false,
+      );
     } else if (role == 'staff') {
-      Navigator.pushReplacementNamed(context, AppRoutes.staffHome);
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.staffHome,
+        (route) => false,
+      );
     } else {
-      Navigator.pushReplacementNamed(context, AppRoutes.main);
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.main,
+        (route) => false,
+      );
     }
   }
 
@@ -181,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: AppColors.textSecondary,
                         size: 20,
                       ),
-                      validator: _validateIdentifier,
+                      validator: _validateIdentifierStrict,
                     ),
                     const SizedBox(height: 16),
                     AppTextField(
@@ -397,11 +410,11 @@ class _HaLongMiniPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-String? _validateIdentifier(String? value) {
+String? validateIdentifierLegacy(String? value) {
   final text = value?.trim() ?? '';
   if (text.isEmpty) return 'Vui lòng nhập email hoặc số điện thoại';
   if (text.contains('@')) {
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
+    if (!ContactNormalizer.isValidEmail(text)) {
       return 'Email không hợp lệ';
     }
     return null;
@@ -411,4 +424,13 @@ String? _validateIdentifier(String? value) {
     return 'Số điện thoại phải dùng định dạng +84392410917';
   }
   return null;
+}
+
+String? _validateIdentifierStrict(String? value) {
+  final text = value?.trim() ?? '';
+  if (text.isEmpty) return 'Vui lòng nhập email hoặc số điện thoại';
+  if (text.contains('@')) {
+    return ContactNormalizer.emailError(text);
+  }
+  return ContactNormalizer.vietnamPhoneError(text);
 }

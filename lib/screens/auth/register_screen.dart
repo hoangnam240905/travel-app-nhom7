@@ -5,6 +5,7 @@ import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../services/auth_service.dart';
+import '../../utils/contact_normalizer.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -19,7 +20,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _fullNameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController(text: '+84392410917');
+  final _phoneCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   final _authService = AuthService();
@@ -180,7 +181,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           color: AppColors.textSecondary,
                           size: 20,
                         ),
-                        validator: _validateEmail,
+                        validator: _validateEmailStrict,
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
@@ -192,7 +193,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           color: AppColors.textSecondary,
                           size: 20,
                         ),
-                        validator: _validatePhone,
+                        validator: _validatePhoneStrict,
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
@@ -344,7 +345,7 @@ class _SocialCircle extends StatelessWidget {
   }
 }
 
-String? _validateEmail(String? value) {
+String? validateEmailLegacy(String? value) {
   final email = value?.trim() ?? '';
   if (email.isEmpty) return 'Vui lòng nhập email';
   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
@@ -353,7 +354,7 @@ String? _validateEmail(String? value) {
   return null;
 }
 
-String? _validatePhone(String? value) {
+String? validatePhoneLegacy(String? value) {
   final phone = value?.trim() ?? '';
   if (phone.isEmpty) return 'Vui lòng nhập số điện thoại';
   if (!phone.startsWith('+84')) {
@@ -363,4 +364,12 @@ String? _validatePhone(String? value) {
     return 'Số điện thoại phải dùng định dạng +84392410917';
   }
   return null;
+}
+
+String? _validateEmailStrict(String? value) {
+  return ContactNormalizer.emailError(value);
+}
+
+String? _validatePhoneStrict(String? value) {
+  return ContactNormalizer.vietnamPhoneError(value);
 }

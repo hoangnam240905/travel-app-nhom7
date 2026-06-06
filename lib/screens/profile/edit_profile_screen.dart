@@ -5,6 +5,7 @@ import '../../constants/app_colors.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/user_model.dart';
 import '../../services/user_service.dart';
+import '../../utils/contact_normalizer.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -218,7 +219,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     validator: (value) {
                       final phone = value?.trim() ?? '';
                       if (phone.isEmpty) return null;
-                      if (!RegExp(r'^[0-9\s+()-]+$').hasMatch(phone)) {
+                      if (ContactNormalizer.vietnamPhoneError(
+                            phone,
+                            required: false,
+                          ) !=
+                          null) {
                         return 'Số điện thoại chỉ nên gồm chữ số';
                       }
                       return null;

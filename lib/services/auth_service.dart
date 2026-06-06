@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/user_model.dart';
+import '../utils/contact_normalizer.dart';
 
 class AuthService {
   AuthService({FirebaseAuth? firebaseAuth, FirebaseFirestore? firestore})
@@ -21,7 +22,7 @@ class AuthService {
     String password,
   ) {
     return _auth.signInWithEmailAndPassword(
-      email: email.trim(),
+      email: ContactNormalizer.normalizeEmail(email),
       password: password,
     );
   }
@@ -68,7 +69,9 @@ class AuthService {
       throw Exception('Vui lòng nhập email hoặc số điện thoại');
     }
 
-    final email = value.contains('@') ? value : await _emailFromPhone(value);
+    final email = value.contains('@')
+        ? ContactNormalizer.normalizeEmail(value)
+        : await _emailFromPhone(value);
     return loginWithEmailPassword(email, password);
   }
 
@@ -77,7 +80,7 @@ class AuthService {
     String password,
   ) {
     return _auth.createUserWithEmailAndPassword(
-      email: email.trim(),
+      email: ContactNormalizer.normalizeEmail(email),
       password: password,
     );
   }
@@ -88,8 +91,17 @@ class AuthService {
     required String password,
     required String phone,
   }) async {
-    final normalizedEmail = email.trim().toLowerCase();
-    final normalizedPhone = phone.trim();
+    final normalizedEmail = ContactNormalizer.normalizeEmail(email);
+    final normalizedPhone = ContactNormalizer.normalizeVietnamPhone(phone);
+    if (!ContactNormalizer.isValidEmail(normalizedEmail)) {
+      throw Exception('Email không hợp lệ');
+    }
+    if (!ContactNormalizer.isValidVietnamPhone(normalizedPhone)) {
+      throw Exception('Số điện thoại không hợp lệ');
+    }
+    if (await getUserByPhoneOrNull(normalizedPhone) != null) {
+      throw Exception('Số điện thoại này đã được sử dụng');
+    }
     final credential = await _auth.createUserWithEmailAndPassword(
       email: normalizedEmail,
       password: password,
@@ -130,7 +142,9 @@ class AuthService {
   }
 
   Future<void> sendPasswordResetEmail(String email) {
-    return _auth.sendPasswordResetEmail(email: email.trim());
+    return _auth.sendPasswordResetEmail(
+      email: ContactNormalizer.normalizeEmail(email),
+    );
   }
 
   Future<void> sendEmailVerificationToCurrentUser() async {
@@ -166,8 +180,9 @@ class AuthService {
     required void Function(String verificationId) codeAutoRetrievalTimeout,
     int? forceResendingToken,
   }) {
+    final normalizedPhone = ContactNormalizer.normalizeVietnamPhone(phone);
     return _auth.verifyPhoneNumber(
-      phoneNumber: phone.trim(),
+      phoneNumber: normalizedPhone,
       forceResendingToken: forceResendingToken,
       verificationCompleted: verificationCompleted,
       verificationFailed: verificationFailed,
@@ -177,15 +192,32 @@ class AuthService {
   }
 
   Future<UserModel> getUserByPhone(String phone) async {
-    final normalizedPhone = phone.trim();
-    final snapshot = await _users
+    final normalizedPhone = ContactNormalizer.normalizeVietnamPhone(phone);
+    var snapshot = await _users
         .where('phone', isEqualTo: normalizedPhone)
         .limit(1)
         .get();
     if (snapshot.docs.isEmpty) {
+      for (final candidate in ContactNormalizer.phoneLookupCandidates(phone)) {
+        snapshot = await _users
+            .where('phone', isEqualTo: candidate)
+            .limit(1)
+            .get();
+        if (snapshot.docs.isNotEmpty) break;
+      }
+    }
+    if (snapshot.docs.isEmpty) {
       throw Exception('Không tìm thấy tài khoản với số điện thoại này');
     }
     return UserModel.fromFirestore(snapshot.docs.first);
+  }
+
+  Future<UserModel?> getUserByPhoneOrNull(String phone) async {
+    try {
+      return await getUserByPhone(phone);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> verifyPhoneOtpForPasswordReset({
@@ -219,13 +251,14 @@ class AuthService {
     required String smsCode,
     required String phone,
   }) async {
+    final normalizedPhone = ContactNormalizer.normalizeVietnamPhone(phone);
     final credential = PhoneAuthProvider.credential(
       verificationId: verificationId,
       smsCode: smsCode.trim(),
     );
     return linkPhoneAuthCredentialToCurrentUser(
       credential: credential,
-      phone: phone,
+      phone: normalizedPhone,
     );
   }
 
@@ -233,6 +266,7 @@ class AuthService {
     required PhoneAuthCredential credential,
     required String phone,
   }) async {
+    final normalizedPhone = ContactNormalizer.normalizeVietnamPhone(phone);
     final user = _auth.currentUser;
     if (user == null) {
       throw Exception('Vui lòng đăng nhập để liên kết số điện thoại');
@@ -245,7 +279,7 @@ class AuthService {
     }
 
     await _users.doc(user.uid).set({
-      'phone': phone.trim(),
+      'phone': normalizedPhone,
       'phoneVerified': true,
       'authProviders': FieldValue.arrayUnion(['phone']),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -257,17 +291,22 @@ class AuthService {
     required String smsCode,
     required String phone,
   }) async {
+    final normalizedPhone = ContactNormalizer.normalizeVietnamPhone(phone);
     final credential = PhoneAuthProvider.credential(
       verificationId: verificationId,
       smsCode: smsCode.trim(),
     );
-    return loginWithPhoneCredential(credential: credential, phone: phone);
+    return loginWithPhoneCredential(
+      credential: credential,
+      phone: normalizedPhone,
+    );
   }
 
   Future<UserModel> loginWithPhoneCredential({
     required PhoneAuthCredential credential,
     required String phone,
   }) async {
+    final normalizedPhone = ContactNormalizer.normalizeVietnamPhone(phone);
     final userCredential = await _auth.signInWithCredential(credential);
     final user = userCredential.user ?? _auth.currentUser;
     if (user == null) {
@@ -279,7 +318,7 @@ class AuthService {
       await _users.doc(user.uid).set({
         'uid': user.uid,
         'id': user.uid,
-        'phone': phone.trim(),
+        'phone': normalizedPhone,
         'email': user.email ?? '',
         'fullName': user.displayName?.trim().isNotEmpty == true
             ? user.displayName!.trim()
@@ -309,7 +348,7 @@ class AuthService {
     await _throwIfUserCannotLogin(appUser);
 
     await _users.doc(appUser.id).set({
-      'phone': phone.trim(),
+      'phone': normalizedPhone,
       'phoneVerified': true,
       'emailVerified': user.emailVerified,
       'authProviders': FieldValue.arrayUnion(['phone']),
@@ -319,7 +358,7 @@ class AuthService {
 
     appUser = await getUserByUid(appUser.id) ?? appUser;
     return appUser.copyWith(
-      phone: phone.trim(),
+      phone: normalizedPhone,
       phoneVerified: true,
       emailVerified: user.emailVerified,
     );
@@ -357,7 +396,7 @@ class AuthService {
     final existing = await getUserByUid(user.uid);
     if (existing != null) return existing;
 
-    final email = user.email?.trim().toLowerCase() ?? '';
+    final email = ContactNormalizer.normalizeEmail(user.email ?? '');
     if (email.isNotEmpty) {
       final byEmail = await getUserByEmail(email);
       if (byEmail != null) return byEmail;
@@ -369,7 +408,9 @@ class AuthService {
       'id': user.uid,
       'fullName': displayName.isNotEmpty ? displayName : _nameFromEmail(email),
       'email': email,
-      'phone': user.phoneNumber ?? '',
+      'phone': user.phoneNumber == null
+          ? ''
+          : ContactNormalizer.normalizeVietnamPhone(user.phoneNumber!),
       'avatarUrl': user.photoURL ?? '',
       'bio': '',
       'reviewCount': 0,
@@ -393,7 +434,10 @@ class AuthService {
     String fullName = '',
     String phone = '',
   }) {
-    final normalizedEmail = email.trim().toLowerCase();
+    final normalizedEmail = ContactNormalizer.normalizeEmail(email);
+    final normalizedPhone = phone.trim().isEmpty
+        ? ''
+        : ContactNormalizer.normalizeVietnamPhone(phone);
     return _users.doc(uid).set({
       'uid': uid,
       'id': uid,
@@ -401,7 +445,7 @@ class AuthService {
           ? fullName.trim()
           : _nameFromEmail(normalizedEmail),
       'email': normalizedEmail,
-      'phone': phone.trim(),
+      'phone': normalizedPhone,
       'avatarUrl': '',
       'bio': '',
       'reviewCount': 0,
@@ -424,7 +468,7 @@ class AuthService {
   }
 
   Future<UserModel?> getUserByEmail(String email) async {
-    final normalizedEmail = email.trim().toLowerCase();
+    final normalizedEmail = ContactNormalizer.normalizeEmail(email);
     final byEmail = await _users
         .where('email', isEqualTo: normalizedEmail)
         .limit(1)
@@ -445,10 +489,11 @@ class AuthService {
   }
 
   Future<String> _emailFromPhone(String phone) async {
-    if (!phone.startsWith('+84')) {
+    final normalizedPhone = ContactNormalizer.normalizeVietnamPhone(phone);
+    if (!ContactNormalizer.isValidVietnamPhone(normalizedPhone)) {
       throw Exception('Số điện thoại phải dùng định dạng +84...');
     }
-    final user = await getUserByPhone(phone);
+    final user = await getUserByPhone(normalizedPhone);
     final email = user.email.trim();
     if (email.isEmpty) {
       throw Exception('Tài khoản này chưa có email để đăng nhập bằng mật khẩu');

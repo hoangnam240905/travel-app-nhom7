@@ -5,6 +5,7 @@ import '../../constants/app_text_styles.dart';
 import '../../models/destination_model.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/category_service.dart';
 import '../../services/destination_service.dart';
 import '../../services/local_database_service.dart';
 import '../../services/location_service.dart';
@@ -23,9 +24,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _authService = AuthService();
+  final _categoryService = CategoryService();
   final _destinationService = DestinationService();
   final _locationService = LocationService();
   final _localDb = LocalDatabaseService.instance;
+  List<String> _dbCategories = const [];
   final List<String> _categories = [
     'Biển đảo',
     'Di tích',
@@ -42,6 +45,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<_NearbyResult>? _nearbyFuture;
   String _nearbySourceKey = '';
   String _cachedDestinationsKey = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    final categories = await _categoryService.getActiveCategoryNamesOnce();
+    if (!mounted) return;
+    setState(() => _dbCategories = categories);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
   ) {
     _cacheDestinations(destinations);
     final topRated = _getTopRatedDestinations(destinations);
+    final categories = _homeCategories;
     final bac = _getDestinationsByRegion(destinations, 'Miền Bắc');
     final trung = _getDestinationsByRegion(destinations, 'Miền Trung');
     final nam = _getDestinationsByRegion(destinations, 'Miền Nam');
@@ -187,22 +203,20 @@ class _HomeScreenState extends State<HomeScreen> {
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 scrollDirection: Axis.horizontal,
-                itemCount: _categories.length,
+                itemCount: categories.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
                 itemBuilder: (ctx, i) {
-                  final active = _activeCategory == _categories[i];
+                  final category = categories[i];
+                  final active = _activeCategory == category;
                   return GestureDetector(
                     onTap: () {
                       setState(() {
-                        _activeCategory = active ? '' : _categories[i];
+                        _activeCategory = active ? '' : category;
                       });
                       Navigator.pushNamed(
                         context,
                         AppRoutes.searchResults,
-                        arguments: {
-                          'query': _categories[i],
-                          'category': _categories[i],
-                        },
+                        arguments: {'query': category, 'category': category},
                       );
                     },
                     child: Column(
@@ -224,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ),
                           child: Icon(
-                            _catIcons[i],
+                            _categoryIcon(category, i),
                             color: active
                                 ? AppColors.textWhite
                                 : AppColors.textSecondary,
@@ -233,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          _categories[i].toUpperCase(),
+                          category.toUpperCase(),
                           style: AppTextStyles.labelSmall.copyWith(
                             color: active
                                 ? AppColors.primary
@@ -527,6 +541,34 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  List<String> get _homeCategories =>
+      _dbCategories.isEmpty ? _categories : _dbCategories;
+
+  IconData _categoryIcon(String category, int index) {
+    final normalized = category.toLowerCase();
+    if (normalized.contains('bi') || normalized.contains('beach')) {
+      return Icons.beach_access_rounded;
+    }
+    if (normalized.contains('di') || normalized.contains('tich')) {
+      return Icons.account_balance_rounded;
+    }
+    if (normalized.contains('nui') ||
+        normalized.contains('rung') ||
+        normalized.contains('forest')) {
+      return Icons.forest_rounded;
+    }
+    if (normalized.contains('am') ||
+        normalized.contains('food') ||
+        normalized.contains('restaurant')) {
+      return Icons.restaurant_rounded;
+    }
+    if (normalized.contains('van') || normalized.contains('culture')) {
+      return Icons.museum_rounded;
+    }
+    if (index < _catIcons.length) return _catIcons[index];
+    return Icons.category_rounded;
+  }
+
   List<DestinationModel> _getTopRatedDestinations(
     List<DestinationModel> destinations,
   ) {
@@ -564,7 +606,11 @@ class _UserGreeting extends StatelessWidget {
         return Row(
           children: [
             GestureDetector(
-              onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
+              onTap: () => Navigator.pushReplacementNamed(
+                context,
+                AppRoutes.main,
+                arguments: {'tabIndex': 4},
+              ),
               child: CircleAvatar(
                 radius: 20,
                 backgroundColor: AppColors.primarySurface,
