@@ -31,6 +31,7 @@ class AppRoutes {
   // Profile tab
   static const String profile = '/profile';
   static const String editProfile = '/edit-profile';
+  static const String myReviews = '/my-reviews';
 
   // Notification
   static const String notifications = '/notifications';

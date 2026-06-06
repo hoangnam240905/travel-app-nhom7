@@ -94,6 +94,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isStandaloneRoute =
+        ModalRoute.of(context)?.settings.name == AppRoutes.search;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -103,6 +106,22 @@ class _SearchScreenState extends State<SearchScreen> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
               child: Row(
                 children: [
+                  if (isStandaloneRoute) ...[
+                    IconButton(
+                      onPressed: () {
+                        if (Navigator.canPop(context)) {
+                          Navigator.pop(context);
+                          return;
+                        }
+                        Navigator.pushReplacementNamed(context, AppRoutes.main);
+                      },
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
                   Expanded(
                     child: SearchBarWidget(
                       controller: _controller,

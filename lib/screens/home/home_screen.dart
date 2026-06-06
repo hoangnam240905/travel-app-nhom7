@@ -101,7 +101,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: GestureDetector(
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.search),
+                    onTap: () => Navigator.pushReplacementNamed(
+                      context,
+                      AppRoutes.main,
+                      arguments: {'tabIndex': 1},
+                    ),
                     child: Container(
                       height: 160,
                       decoration: BoxDecoration(
@@ -157,9 +161,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const Spacer(),
                                 SearchBarWidget(
                                   readOnly: true,
-                                  onTap: () => Navigator.pushNamed(
+                                  onTap: () => Navigator.pushReplacementNamed(
                                     context,
-                                    AppRoutes.search,
+                                    AppRoutes.main,
+                                    arguments: {'tabIndex': 1},
                                   ),
                                 ),
                               ],

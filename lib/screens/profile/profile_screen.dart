@@ -199,16 +199,22 @@ class _ProfileHeader extends StatelessWidget {
               children: [
                 _StatItem(
                   value: user.reviewCount.toString(),
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.myReviews),
                   label: 'ĐÁNH GIÁ',
                 ),
                 Container(width: 1, height: 40, color: AppColors.divider),
                 _StatItem(
                   value: user.checkInCount.toString(),
-                  label: 'CHECK-IN',
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.itineraryList),
+                  label: 'LỊCH TRÌNH',
                 ),
                 Container(width: 1, height: 40, color: AppColors.divider),
                 _StatItem(
                   value: user.likeCount.toString(),
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.favorites),
                   label: 'LƯỢT THÍCH',
                 ),
               ],
@@ -458,23 +464,38 @@ class _UserAvatar extends StatelessWidget {
 class _StatItem extends StatelessWidget {
   final String value;
   final String label;
+  final VoidCallback? onTap;
 
-  const _StatItem({required this.value, required this.label});
+  const _StatItem({required this.value, required this.label, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: AppTextStyles.headlineLarge.copyWith(
-            color: AppColors.primary,
-            fontSize: 22,
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            children: [
+              Text(
+                value,
+                style: AppTextStyles.headlineLarge.copyWith(
+                  color: AppColors.primary,
+                  fontSize: 22,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: AppTextStyles.labelSmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 4),
-        Text(label, style: AppTextStyles.labelSmall),
-      ],
+      ),
     );
   }
 }

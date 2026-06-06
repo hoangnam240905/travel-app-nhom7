@@ -13,6 +13,9 @@ class ItineraryService {
   CollectionReference<Map<String, dynamic>> get _itineraries =>
       _firestore.collection('itineraries');
 
+  CollectionReference<Map<String, dynamic>> get _users =>
+      _firestore.collection('users');
+
   Future<String> createItinerary({
     required String userId,
     required String title,
@@ -44,6 +47,7 @@ class ItineraryService {
     data['createdAt'] = FieldValue.serverTimestamp();
     data['updatedAt'] = FieldValue.serverTimestamp();
     await doc.set(data);
+    await _adjustUserCounter(userId, 'checkInCount', 1);
     return doc.id;
   }
 
@@ -54,8 +58,13 @@ class ItineraryService {
     });
   }
 
-  Future<void> deleteItinerary(String itineraryId) {
-    return _itineraries.doc(itineraryId).delete();
+  Future<void> deleteItinerary(String itineraryId) async {
+    final doc = await _itineraries.doc(itineraryId).get();
+    final userId = doc.data()?['userId']?.toString() ?? '';
+    await _itineraries.doc(itineraryId).delete();
+    if (doc.exists && userId.isNotEmpty) {
+      await _adjustUserCounter(userId, 'checkInCount', -1);
+    }
   }
 
   Stream<List<ItineraryModel>> getMyItineraries(String userId) {
@@ -72,6 +81,11 @@ class ItineraryService {
       });
       return itineraries;
     });
+  }
+
+  Stream<int> watchItineraryCount(String userId) {
+    if (userId.trim().isEmpty) return Stream.value(0);
+    return getMyItineraries(userId).map((itineraries) => itineraries.length);
   }
 
   Stream<List<ItineraryItemModel>> getItineraryItems(String itineraryId) {
@@ -163,5 +177,26 @@ class ItineraryService {
     return _itineraries.doc(itineraryId).collection('items').doc(itemId).update(
       {'order': order},
     );
+  }
+
+  Future<void> _adjustUserCounter(
+    String userId,
+    String field,
+    int delta,
+  ) async {
+    if (userId.trim().isEmpty) return;
+    final userRef = _users.doc(userId);
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(userRef);
+      final data = snapshot.data();
+      final current = data == null || data[field] is! num
+          ? 0
+          : (data[field] as num).toInt();
+      final next = current + delta < 0 ? 0 : current + delta;
+      transaction.set(userRef, {
+        field: next,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    });
   }
 }

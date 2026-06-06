@@ -11,21 +11,38 @@ class FavoriteService {
   CollectionReference<Map<String, dynamic>> get _favorites =>
       _firestore.collection('favorites');
 
+  CollectionReference<Map<String, dynamic>> get _users =>
+      _firestore.collection('users');
+
   String favoriteId(String userId, String destinationId) =>
       '${userId}_$destinationId';
 
   Future<void> addFavorite(String userId, String destinationId) async {
     final id = favoriteId(userId, destinationId);
-    await _favorites.doc(id).set({
-      'favoriteId': id,
-      'userId': userId,
-      'destinationId': destinationId,
-      'createdAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    final favoriteRef = _favorites.doc(id);
+    final userRef = _users.doc(userId);
+    await _firestore.runTransaction((transaction) async {
+      final existing = await transaction.get(favoriteRef);
+      if (existing.exists) return;
+      transaction.set(favoriteRef, {
+        'favoriteId': id,
+        'userId': userId,
+        'destinationId': destinationId,
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      _setCounter(transaction, userRef, 'likeCount', 1);
+    });
   }
 
-  Future<void> removeFavorite(String userId, String destinationId) {
-    return _favorites.doc(favoriteId(userId, destinationId)).delete();
+  Future<void> removeFavorite(String userId, String destinationId) async {
+    final favoriteRef = _favorites.doc(favoriteId(userId, destinationId));
+    final userRef = _users.doc(userId);
+    await _firestore.runTransaction((transaction) async {
+      final existing = await transaction.get(favoriteRef);
+      if (!existing.exists) return;
+      transaction.delete(favoriteRef);
+      _setCounter(transaction, userRef, 'likeCount', -1);
+    });
   }
 
   Future<bool> isFavorite(String userId, String destinationId) async {
@@ -42,6 +59,11 @@ class FavoriteService {
           .where((id) => id.isNotEmpty)
           .toList();
     });
+  }
+
+  Stream<int> watchFavoriteCount(String userId) {
+    if (userId.trim().isEmpty) return Stream.value(0);
+    return getFavoriteDestinationIds(userId).map((ids) => ids.length);
   }
 
   Stream<List<DestinationModel>> getMyFavoriteDestinations(String userId) {
@@ -67,5 +89,17 @@ class FavoriteService {
     } else {
       await addFavorite(userId, destinationId);
     }
+  }
+
+  void _setCounter(
+    Transaction transaction,
+    DocumentReference<Map<String, dynamic>> userRef,
+    String field,
+    int delta,
+  ) {
+    transaction.set(userRef, {
+      field: FieldValue.increment(delta),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 }

@@ -24,6 +24,7 @@ import 'screens/itinerary/create_itinerary_screen.dart';
 import 'screens/itinerary/itinerary_detail_screen.dart';
 import 'screens/itinerary/itinerary_list_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
+import 'screens/profile/my_reviews_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/notification/notification_screen.dart';
 
@@ -71,7 +72,11 @@ class MyApp extends StatelessWidget {
         AppRoutes.resetPassword: (context) => const ResetPasswordScreen(),
         AppRoutes.emailVerification: (context) =>
             const EmailVerificationScreen(),
-        AppRoutes.main: (context) => const MainShell(),
+        AppRoutes.main: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final tabIndex = args is Map ? args['tabIndex'] : null;
+          return MainShell(initialIndex: tabIndex is int ? tabIndex : 0);
+        },
         AppRoutes.home: (context) => const HomeScreen(),
         AppRoutes.search: (context) => const SearchScreen(),
         AppRoutes.searchResults: (context) => const SearchResultsScreen(),
@@ -86,6 +91,7 @@ class MyApp extends StatelessWidget {
         AppRoutes.itineraryDetail: (context) => const ItineraryDetailScreen(),
         AppRoutes.profile: (context) => const ProfileScreen(),
         AppRoutes.editProfile: (context) => const EditProfileScreen(),
+        AppRoutes.myReviews: (context) => const MyReviewsScreen(),
         AppRoutes.notifications: (context) => const NotificationScreen(),
 
         // Admin

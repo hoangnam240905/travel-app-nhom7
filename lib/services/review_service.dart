@@ -20,6 +20,9 @@ class ReviewService {
   CollectionReference<Map<String, dynamic>> get _reviews =>
       _firestore.collection('reviews');
 
+  CollectionReference<Map<String, dynamic>> get _users =>
+      _firestore.collection('users');
+
   Stream<List<ReviewModel>> getReviewsByDestinationId(String destinationId) {
     return _reviews
         .where('destinationId', isEqualTo: destinationId)
@@ -73,6 +76,15 @@ class ReviewService {
         return right.compareTo(left);
       });
       return reviews;
+    });
+  }
+
+  Stream<int> watchUserReviewCount(String userId) {
+    if (userId.trim().isEmpty) return Stream.value(0);
+    return getReviewsByUserId(userId).map((reviews) {
+      return reviews
+          .where((review) => review.status.trim().toLowerCase() != 'deleted')
+          .length;
     });
   }
 
@@ -131,6 +143,7 @@ class ReviewService {
     data['createdAt'] = FieldValue.serverTimestamp();
     data['updatedAt'] = FieldValue.serverTimestamp();
     await _reviews.doc(reviewId).set(data);
+    await _adjustUserCounter(user.id, 'reviewCount', 1);
     await updateDestinationRating(destination.id);
   }
 
@@ -242,12 +255,16 @@ class ReviewService {
   Future<void> softDeleteReview(String reviewId, String deletedBy) async {
     final review = await getReviewById(reviewId);
     if (review == null) return;
+    final wasNotDeleted = review.status.trim().toLowerCase() != 'deleted';
     await _reviews.doc(reviewId).update({
       'status': 'deleted',
       'deletedAt': FieldValue.serverTimestamp(),
       'deletedBy': deletedBy,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    if (wasNotDeleted && review.userId.isNotEmpty) {
+      await _adjustUserCounter(review.userId, 'reviewCount', -1);
+    }
     await updateDestinationRating(review.destinationId);
   }
 
@@ -360,5 +377,26 @@ class ReviewService {
         await _bannedWordService.containsBannedWord(comment)) {
       throw Exception('Nội dung đánh giá chứa từ không phù hợp');
     }
+  }
+
+  Future<void> _adjustUserCounter(
+    String userId,
+    String field,
+    int delta,
+  ) async {
+    if (userId.trim().isEmpty) return;
+    final userRef = _users.doc(userId);
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(userRef);
+      final data = snapshot.data();
+      final current = data == null || data[field] is! num
+          ? 0
+          : (data[field] as num).toInt();
+      final next = current + delta < 0 ? 0 : current + delta;
+      transaction.set(userRef, {
+        field: next,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    });
   }
 }

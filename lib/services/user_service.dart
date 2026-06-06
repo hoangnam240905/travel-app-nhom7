@@ -44,9 +44,11 @@ class UserService {
     final currentUser = _auth.currentUser;
     if (currentUser == null) return Stream.value(null);
 
-    return _users.doc(currentUser.uid).snapshots().map((doc) {
+    return _users.doc(currentUser.uid).snapshots().asyncMap((doc) async {
       if (!doc.exists) return null;
-      return UserModel.fromFirestore(doc);
+      final user = UserModel.fromFirestore(doc);
+      await _syncUserCountersIfNeeded(user);
+      return user;
     });
   }
 
@@ -203,6 +205,42 @@ class UserService {
   Future<void> updateLastLoginAt(String uid) {
     return _users.doc(uid).set({
       'lastLoginAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> _syncUserCountersIfNeeded(UserModel user) async {
+    if (user.id.trim().isEmpty) return;
+
+    final reviewsSnapshot = await _firestore
+        .collection('reviews')
+        .where('userId', isEqualTo: user.id)
+        .get();
+    final reviewCount = reviewsSnapshot.docs.where((doc) {
+      final status = doc.data()['status']?.toString().trim().toLowerCase();
+      return status != 'deleted';
+    }).length;
+
+    final favoritesSnapshot = await _firestore
+        .collection('favorites')
+        .where('userId', isEqualTo: user.id)
+        .get();
+
+    final itinerariesSnapshot = await _firestore
+        .collection('itineraries')
+        .where('userId', isEqualTo: user.id)
+        .get();
+
+    if (reviewCount == user.reviewCount &&
+        favoritesSnapshot.docs.length == user.likeCount &&
+        itinerariesSnapshot.docs.length == user.checkInCount) {
+      return;
+    }
+
+    await _users.doc(user.id).set({
+      'reviewCount': reviewCount,
+      'likeCount': favoritesSnapshot.docs.length,
+      'checkInCount': itinerariesSnapshot.docs.length,
+      'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
 

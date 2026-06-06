@@ -15,20 +15,25 @@ class FavoritesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final userId = AuthService().currentFirebaseUser?.uid;
     final favoriteService = FavoriteService();
+    final isStandaloneRoute =
+        ModalRoute.of(context)?.settings.name == AppRoutes.favorites;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        leading: GestureDetector(
-          onTap: () => Navigator.maybePop(context),
-          child: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.textPrimary,
-            size: 22,
-          ),
-        ),
+        automaticallyImplyLeading: false,
+        leading: isStandaloneRoute
+            ? IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                  size: 22,
+                ),
+              )
+            : null,
         title: Text('Địa điểm yêu thích', style: AppTextStyles.appBarTitle),
         centerTitle: true,
       ),
@@ -121,7 +126,11 @@ class _EmptyFavorites extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           GestureDetector(
-            onTap: () => Navigator.maybePop(context),
+            onTap: () => Navigator.pushReplacementNamed(
+              context,
+              AppRoutes.main,
+              arguments: {'tabIndex': 1},
+            ),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               decoration: BoxDecoration(
