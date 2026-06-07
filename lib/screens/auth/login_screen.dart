@@ -421,7 +421,7 @@ String? validateIdentifierLegacy(String? value) {
   }
   if (!text.startsWith('+84')) return 'Số điện thoại phải bắt đầu bằng +84';
   if (!RegExp(r'^\+84\d{9,10}$').hasMatch(text)) {
-    return 'Số điện thoại phải dùng định dạng +84392410917';
+    return 'Số điện thoại phải dùng định dạng +84xxxxxxxxx';
   }
   return null;
 }

@@ -219,13 +219,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     validator: (value) {
                       final phone = value?.trim() ?? '';
                       if (phone.isEmpty) return null;
-                      if (ContactNormalizer.vietnamPhoneError(
-                            phone,
-                            required: false,
-                          ) !=
-                          null) {
-                        return 'Số điện thoại chỉ nên gồm chữ số';
-                      }
+                      final phoneError = ContactNormalizer.vietnamPhoneError(
+                        phone,
+                        required: false,
+                      );
+                      if (phoneError != null) return phoneError;
                       return null;
                     },
                   ),
@@ -240,7 +238,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   const SizedBox(height: 16),
                   AppTextField(
                     hint: 'Nhập URL ảnh đại diện',
-                    label: 'Avatar URL',
+                    label: 'URL ảnh đại diện',
                     controller: _avatarUrlCtrl,
                     keyboardType: TextInputType.url,
                     onChanged: (_) => setState(() {}),

@@ -134,9 +134,15 @@ class NotificationScreen extends StatelessWidget {
           destinationId,
         );
         if (!context.mounted) return;
-        if (destination == null || destination.status == 'deleted') {
+        final status = destination?.status.trim().toLowerCase() ?? '';
+        if (destination == null ||
+            status == 'hidden' ||
+            status == 'deleted' ||
+            status != 'published') {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Không tìm thấy địa danh liên quan')),
+            const SnackBar(
+              content: Text('Địa danh liên quan không còn hiển thị'),
+            ),
           );
           return;
         }

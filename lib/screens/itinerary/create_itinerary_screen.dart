@@ -39,6 +39,16 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
 
   Future<void> _create() async {
     if (!_formKey.currentState!.validate()) return;
+    final startDate = _parseDate(_startDateCtrl.text);
+    final endDate = _parseDate(_endDateCtrl.text);
+    if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu'),
+        ),
+      );
+      return;
+    }
     setState(() => _isSaving = true);
 
     try {

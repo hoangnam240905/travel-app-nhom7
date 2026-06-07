@@ -106,7 +106,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             _resendToken = resendToken;
             _isSendingCode = false;
             _statusText =
-                'Đã gửi mã OTP. Với số test Firebase, hãy nhập 123456 hoặc mã đang cấu hình trong Console.';
+                'Đã gửi mã OTP. Vui lòng nhập mã gồm 6 chữ số để tiếp tục.';
           });
           _startResendTimer();
         },
@@ -132,7 +132,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   Future<void> _handleAutoVerification(PhoneAuthCredential credential) async {
     if (!mounted || _isVerifying) return;
     if (_isResetMode) {
-      _showMessage('Vui lòng nhập OTP test để tiếp tục đổi mật khẩu.');
+      _showMessage('Vui lòng nhập OTP để tiếp tục đổi mật khẩu.');
       return;
     }
 
@@ -365,7 +365,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Số test Firebase: +84392410917. OTP test: 123456 hoặc mã hiện có trong Firebase Console.',
+                    'Mã OTP chỉ dùng cho phiên xác minh hiện tại. Không chia sẻ mã này với người khác.',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.caption,
                   ),
@@ -440,14 +440,14 @@ String _friendlyPhoneError(Object error) {
       case 'network-request-failed':
         return 'Không có kết nối mạng. Vui lòng thử lại.';
       case 'invalid-phone-number':
-        return 'Số điện thoại không hợp lệ. Hãy dùng dạng +84392410917.';
+        return 'Số điện thoại không hợp lệ. Hãy dùng dạng +84xxxxxxxxx.';
       case 'operation-not-allowed':
       case 'blocked-cloud-function':
       case 'quota-exceeded':
-        return 'Vui lòng kiểm tra Phone provider, test number và SMS region policy trong Firebase.';
+        return 'Vui lòng kiểm tra Phone provider và SMS region policy trong Firebase.';
       default:
         return error.message ??
-            'Không thể xác minh số điện thoại. Vui lòng kiểm tra Phone provider, test number và SMS region policy trong Firebase.';
+            'Không thể xác minh số điện thoại. Vui lòng kiểm tra Phone provider và SMS region policy trong Firebase.';
     }
   }
   return error.toString().replaceFirst('Exception: ', '');

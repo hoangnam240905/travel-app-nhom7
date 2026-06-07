@@ -149,7 +149,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Đăng ký bằng email và số điện thoại quốc tế. Số test hiện tại: +84392410917, OTP: 123456.',
+                        'Đăng ký bằng email và số điện thoại quốc tế. Dùng định dạng +84 cho số Việt Nam.',
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.textSecondary,
                         ),
@@ -185,7 +185,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
-                        hint: '+84392410917',
+                        hint: '+84xxxxxxxxx',
                         controller: _phoneCtrl,
                         keyboardType: TextInputType.phone,
                         prefixIcon: const Icon(
@@ -361,7 +361,7 @@ String? validatePhoneLegacy(String? value) {
     return 'Số điện thoại phải bắt đầu bằng +84';
   }
   if (!RegExp(r'^\+84\d{9,10}$').hasMatch(phone)) {
-    return 'Số điện thoại phải dùng định dạng +84392410917';
+    return 'Số điện thoại phải dùng định dạng +84xxxxxxxxx';
   }
   return null;
 }

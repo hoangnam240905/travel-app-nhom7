@@ -8,6 +8,7 @@ import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/destination_service.dart';
 import '../../services/favorite_service.dart';
+import '../../services/local_database_service.dart';
 import '../../widgets/destination_card.dart';
 import '../../widgets/search_bar_widget.dart';
 
@@ -22,6 +23,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   final _authService = AuthService();
   final _destinationService = DestinationService();
   final _favoriteService = FavoriteService();
+  final _localDb = LocalDatabaseService.instance;
   late TextEditingController _controller;
   bool _argsLoaded = false;
   String _query = '';
@@ -56,8 +58,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   }
 
   void _onSearch(String value) {
+    final keyword = value.trim();
+    if (keyword.isNotEmpty) {
+      _localDb.insertSearchHistory(keyword).catchError((_) {});
+    }
     setState(() {
-      _query = value;
+      _query = keyword;
       _region = '';
       _category = '';
     });

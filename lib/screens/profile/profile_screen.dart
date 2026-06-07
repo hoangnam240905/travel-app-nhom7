@@ -19,7 +19,11 @@ class ProfileScreen extends StatelessWidget {
       stream: _userService.watchCurrentUserProfile(),
       builder: (context, snapshot) {
         final firebaseUser = _authService.currentFirebaseUser;
-        final fallbackEmail = firebaseUser?.email ?? '';
+
+        if (firebaseUser == null) {
+          return const _LoginRequiredProfile();
+        }
+        final fallbackEmail = firebaseUser.email ?? '';
 
         if (snapshot.hasError) {
           return Scaffold(
@@ -42,8 +46,7 @@ class ProfileScreen extends StatelessWidget {
           );
         }
 
-        if (firebaseUser != null &&
-            snapshot.connectionState == ConnectionState.waiting &&
+        if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
           return const Scaffold(
             backgroundColor: AppColors.background,
@@ -54,12 +57,12 @@ class ProfileScreen extends StatelessWidget {
         final user =
             snapshot.data ??
             UserModel(
-              id: firebaseUser?.uid ?? '',
+              id: firebaseUser.uid,
               fullName: fallbackEmail.isNotEmpty
                   ? fallbackEmail.split('@').first
                   : 'Người dùng',
               email: fallbackEmail,
-              phone: firebaseUser?.phoneNumber ?? '',
+              phone: firebaseUser.phoneNumber ?? '',
             );
 
         return Scaffold(
@@ -83,6 +86,49 @@ class ProfileScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _LoginRequiredProfile extends StatelessWidget {
+  const _LoginRequiredProfile();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        title: Text('Hồ sơ', style: AppTextStyles.appBarTitle),
+        centerTitle: true,
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.person_outline_rounded,
+                color: AppColors.primary,
+                size: 56,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Vui lòng đăng nhập để xem hồ sơ',
+                style: AppTextStyles.headlineMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: () => Navigator.pushNamed(context, AppRoutes.login),
+                child: const Text('Đăng nhập'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -215,7 +261,7 @@ class _ProfileHeader extends StatelessWidget {
                   value: user.likeCount.toString(),
                   onTap: () =>
                       Navigator.pushNamed(context, AppRoutes.favorites),
-                  label: 'LƯỢT THÍCH',
+                  label: 'YÊU THÍCH',
                 ),
               ],
             ),
@@ -246,7 +292,7 @@ class _ProfileMenu extends StatelessWidget {
           const Divider(height: 0, indent: 60),
           _MenuItem(
             icon: Icons.lock_reset_outlined,
-            label: 'Đổi mật khẩu',
+            label: 'Đặt lại mật khẩu',
             onTap: () => Navigator.pushNamed(context, AppRoutes.forgotPassword),
           ),
           const Divider(height: 0, indent: 60),

@@ -254,59 +254,64 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                   // Map placeholder
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Container(
-                      height: 160,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        color: AppColors.cardBg,
-                        border: Border.all(color: AppColors.border),
+                    child: GestureDetector(
+                      onTap: () => _showMessage(
+                        'Bản đồ chi tiết chưa được hỗ trợ trong phiên bản này',
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.map_outlined,
-                            size: 48,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Bản đồ khu vực',
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.textSecondary,
+                      child: Container(
+                        height: 160,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          color: AppColors.cardBg,
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.map_outlined,
+                              size: 48,
+                              color: AppColors.primary,
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
+                            const SizedBox(height: 8),
+                            Text(
+                              'Bản đồ khu vực',
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.open_in_new_rounded,
-                                  size: 14,
-                                  color: AppColors.primary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Mở bản đồ lớn',
-                                  style: AppTextStyles.labelMedium.copyWith(
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.open_in_new_rounded,
+                                    size: 14,
                                     color: AppColors.primary,
-                                    fontWeight: FontWeight.w600,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Mở bản đồ lớn',
+                                    style: AppTextStyles.labelMedium.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -342,44 +347,35 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                           'Dịch vụ lân cận',
                           style: AppTextStyles.headlineMedium,
                         ),
-                        Text(
-                          'Tất cả',
-                          style: AppTextStyles.link.copyWith(fontSize: 13),
+                        GestureDetector(
+                          onTap: () => _showMessage(
+                            'Chưa có dữ liệu dịch vụ lân cận cho địa danh này',
+                          ),
+                          child: Text(
+                            'Tất cả',
+                            style: AppTextStyles.link.copyWith(fontSize: 13),
+                          ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 12),
-                  SizedBox(
-                    height: 185,
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        _ServiceCard(
-                          name: 'Vinpearl Resort & Spa',
-                          type: 'KHÁCH SẠN',
-                          rating: 4.9,
-                          price: 'Từ 2.500.000đ / đêm',
-                          color: const Color(0xFF1565C0),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Text(
+                        'Chưa có dữ liệu dịch vụ lân cận.',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textSecondary,
                         ),
-                        const SizedBox(width: 12),
-                        _ServiceCard(
-                          name: 'Hải Sản Tươi Sống',
-                          type: 'NHÀ HÀNG',
-                          rating: 4.6,
-                          price: 'Từ 150.000đ / người',
-                          color: const Color(0xFF00897B),
-                        ),
-                        const SizedBox(width: 12),
-                        _ServiceCard(
-                          name: 'Du Thuyền 5 Sao',
-                          type: 'TOUR',
-                          rating: 4.8,
-                          price: 'Từ 1.200.000đ / người',
-                          color: const Color(0xFF6A1B9A),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -562,6 +558,12 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
     } catch (_) {}
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _openWriteReview(DestinationModel destination) async {
     final user = await _authService.getCurrentAppUser();
     if (!mounted) return;
@@ -713,98 +715,6 @@ class _InfoTile extends StatelessWidget {
           Text(
             value,
             style: AppTextStyles.headlineSmall.copyWith(fontSize: 15),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ServiceCard extends StatelessWidget {
-  final String name;
-  final String type;
-  final double rating;
-  final String price;
-  final Color color;
-
-  const _ServiceCard({
-    required this.name,
-    required this.type,
-    required this.rating,
-    required this.price,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 170,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 8),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 72,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Center(
-              child: Icon(Icons.business_rounded, color: color, size: 36),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(
-              type,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: color,
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Icon(Icons.star_rounded, color: AppColors.star, size: 12),
-              const SizedBox(width: 3),
-              Text(
-                rating.toString(),
-                style: AppTextStyles.labelMedium.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            name,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textPrimary,
-              fontSize: 12,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            price,
-            style: AppTextStyles.price,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

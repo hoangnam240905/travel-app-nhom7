@@ -24,7 +24,7 @@ class _SearchScreenState extends State<SearchScreen> {
   final _controller = TextEditingController();
 
   List<String> _recentSearches = const [];
-  final List<String> _regionFilters = ['Miền Bắc', 'Miền Trung'];
+  final List<String> _regionFilters = ['Miền Bắc', 'Miền Trung', 'Miền Nam'];
   int _activeFilter = 0;
 
   @override
@@ -141,7 +141,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   GestureDetector(
                     onTap: () => _controller.clear(),
                     child: Text(
-                      'Hủy',
+                      'Xóa',
                       style: AppTextStyles.link.copyWith(fontSize: 15),
                     ),
                   ),

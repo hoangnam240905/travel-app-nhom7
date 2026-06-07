@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
 import '../../models/destination_model.dart';
 import '../../models/review_model.dart' as app_review;
@@ -110,7 +111,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         ),
       ),
       body: currentUserId == null
-          ? _buildReviewForm(destination)
+          ? const _LoginRequiredReviewState()
           : StreamBuilder<app_review.ReviewModel?>(
               stream: _reviewService.watchUserReviewForDestination(
                 destination.id,
@@ -175,6 +176,49 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
               label: 'Gửi đánh giá',
               isLoading: _isSaving,
               onPressed: () => _submit(destination),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LoginRequiredReviewState extends StatelessWidget {
+  const _LoginRequiredReviewState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.lock_outline_rounded,
+              color: AppColors.primary,
+              size: 48,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Vui lòng đăng nhập để viết đánh giá',
+              style: AppTextStyles.headlineMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Bạn vẫn có thể xem đánh giá công khai, nhưng cần tài khoản để gửi đánh giá mới.',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            AppButton(
+              label: 'Đăng nhập',
+              width: 160,
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.login),
             ),
           ],
         ),

@@ -153,7 +153,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                       const SizedBox(height: 24),
                       AppTextField(
-                        hint: isEmail ? 'Email đã đăng ký' : '+84392410917',
+                        hint: isEmail ? 'Email đã đăng ký' : '+84xxxxxxxxx',
                         controller: _inputCtrl,
                         keyboardType: isEmail
                             ? TextInputType.emailAddress
@@ -172,7 +172,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       if (!isEmail) ...[
                         const SizedBox(height: 8),
                         Text(
-                          'Số test Firebase: +84392410917, OTP: 123456.',
+                          'Mã OTP sẽ được gửi đến số điện thoại đã liên kết với tài khoản.',
                           style: AppTextStyles.caption,
                         ),
                       ],
@@ -293,7 +293,7 @@ String? validatePhoneLegacy(String? value) {
   if (phone.isEmpty) return 'Vui lòng nhập số điện thoại';
   if (!phone.startsWith('+84')) return 'Số điện thoại phải bắt đầu bằng +84';
   if (!RegExp(r'^\+84\d{9,10}$').hasMatch(phone)) {
-    return 'Số điện thoại phải dùng định dạng +84392410917';
+    return 'Số điện thoại phải dùng định dạng +84xxxxxxxxx';
   }
   return null;
 }

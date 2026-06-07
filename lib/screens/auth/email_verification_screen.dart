@@ -148,7 +148,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Bạn vẫn có thể tiếp tục xác minh số điện thoại bằng số test đã cấu hình trong Firebase Console.',
+                      'Bạn vẫn có thể tiếp tục xác minh số điện thoại đã liên kết với tài khoản.',
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodySmall.copyWith(
                         color: AppColors.textSecondary,

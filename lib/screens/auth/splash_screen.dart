@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_routes.dart';
 import '../../constants/app_text_styles.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/app_button.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -16,6 +17,7 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _controller;
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
+  final _authService = AuthService();
 
   @override
   void initState() {
@@ -30,12 +32,56 @@ class _SplashScreenState extends State<SplashScreen>
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     _controller.forward();
+    _routeCurrentSession();
   }
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _routeCurrentSession() async {
+    await Future.delayed(const Duration(milliseconds: 900));
+    if (!mounted || _authService.currentFirebaseUser == null) return;
+
+    try {
+      final appUser = await _authService.getCurrentAppUser();
+      if (!mounted) return;
+      if (appUser == null) {
+        await _authService.signOut();
+        if (!mounted) return;
+        Navigator.pushReplacementNamed(context, AppRoutes.login);
+        return;
+      }
+
+      final status = appUser.status.trim().toLowerCase();
+      if (status == 'locked' || status == 'banned' || status != 'active') {
+        await _authService.signOut();
+        if (!mounted) return;
+        Navigator.pushReplacementNamed(context, AppRoutes.login);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Tài khoản đã bị khóa')));
+        return;
+      }
+
+      final role = appUser.role.trim().toLowerCase();
+      final route = role == 'admin'
+          ? AppRoutes.adminDashboard
+          : role == 'staff'
+          ? AppRoutes.staffHome
+          : AppRoutes.main;
+      Navigator.pushReplacementNamed(context, route);
+    } catch (_) {
+      if (!mounted) return;
+      await _authService.signOut();
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, AppRoutes.login);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể kiểm tra phiên đăng nhập')),
+      );
+    }
   }
 
   @override
@@ -108,8 +154,9 @@ class _SplashScreenState extends State<SplashScreen>
                           color: AppColors.surface.withOpacity(0.25),
                           shape: BoxShape.circle,
                           border: Border.all(
-                              color: AppColors.surface.withOpacity(0.5),
-                              width: 1.5),
+                            color: AppColors.surface.withOpacity(0.5),
+                            width: 1.5,
+                          ),
                         ),
                         child: const Icon(
                           Icons.sailing_rounded,
@@ -179,10 +226,18 @@ class _IslandPainter extends CustomPainter {
     final leftPath = Path()
       ..moveTo(0, size.height)
       ..lineTo(0, size.height * 0.5)
-      ..quadraticBezierTo(size.width * 0.08, size.height * 0.1,
-          size.width * 0.18, size.height * 0.25)
       ..quadraticBezierTo(
-          size.width * 0.25, size.height * 0.05, size.width * 0.32, size.height * 0.3)
+        size.width * 0.08,
+        size.height * 0.1,
+        size.width * 0.18,
+        size.height * 0.25,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.25,
+        size.height * 0.05,
+        size.width * 0.32,
+        size.height * 0.3,
+      )
       ..lineTo(size.width * 0.35, size.height)
       ..close();
     canvas.drawPath(leftPath, paint);
@@ -191,10 +246,18 @@ class _IslandPainter extends CustomPainter {
     final midPath = Path()
       ..moveTo(size.width * 0.3, size.height)
       ..lineTo(size.width * 0.35, size.height * 0.6)
-      ..quadraticBezierTo(size.width * 0.42, size.height * 0.15,
-          size.width * 0.52, size.height * 0.4)
-      ..quadraticBezierTo(size.width * 0.58, size.height * 0.2,
-          size.width * 0.65, size.height * 0.5)
+      ..quadraticBezierTo(
+        size.width * 0.42,
+        size.height * 0.15,
+        size.width * 0.52,
+        size.height * 0.4,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.58,
+        size.height * 0.2,
+        size.width * 0.65,
+        size.height * 0.5,
+      )
       ..lineTo(size.width * 0.68, size.height)
       ..close();
     canvas.drawPath(midPath, paint..color = const Color(0xFF1E5730));
@@ -203,10 +266,18 @@ class _IslandPainter extends CustomPainter {
     final rightPath = Path()
       ..moveTo(size.width * 0.65, size.height)
       ..lineTo(size.width * 0.7, size.height * 0.55)
-      ..quadraticBezierTo(size.width * 0.8, size.height * 0.1,
-          size.width * 0.88, size.height * 0.3)
       ..quadraticBezierTo(
-          size.width * 0.95, size.height * 0.15, size.width, size.height * 0.4)
+        size.width * 0.8,
+        size.height * 0.1,
+        size.width * 0.88,
+        size.height * 0.3,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.95,
+        size.height * 0.15,
+        size.width,
+        size.height * 0.4,
+      )
       ..lineTo(size.width, size.height)
       ..close();
     canvas.drawPath(rightPath, paint..color = const Color(0xFF2E6B3E));
