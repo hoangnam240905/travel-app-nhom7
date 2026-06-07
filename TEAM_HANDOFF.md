@@ -1,180 +1,221 @@
-# Vietnam Travel Guide - Team Handoff
+# Vietnam Travel Guide - Bàn Giao Team
 
-Ngay hien tai ban chinh cua project da co nen tang gan day du cho app Flutter + Firebase. File nay dung de ban dev chinh va 2 ban dev khac nam duoc hien trang, cach pull code, cach lam viec tren GitHub, va cach chia viec de it xung dot.
+File này dùng để Hưng, Nam và Toàn nắm tình trạng project, cách làm việc chung trên GitHub, cách chia việc để ít xung đột và checklist kiểm thử theo từng nhóm chức năng.
 
-## 1. Tong quan project
+## 1. Vai trò trong team
 
-- Ten app: Vietnam Travel Guide
-- Firebase project ID: `travel-app-nhom7`
-- Tech stack:
-  - Flutter / Dart
-  - Firebase Core
-  - Firebase Authentication
-  - Cloud Firestore
-  - Firebase Storage dependency van giu trong project
-  - Geolocator
-  - SQLite local qua `sqflite`
-- Nen tang dang uu tien: Android
-- Firebase da cau hinh:
-  - `lib/firebase_options.dart`
-  - `android/app/google-services.json`
-  - `main.dart` da goi `Firebase.initializeApp`
+### Hưng - Dev chính
 
-## 2. Nhung phan da thuc hien
+Trách nhiệm:
 
-### Auth va Role
+- Giữ kiến trúc chính của app.
+- Quản lý Firebase config, Firestore schema, service, model và route.
+- Review Pull Request của Nam và Toàn trước khi merge.
+- Quyết định các thay đổi ảnh hưởng nhiều file hoặc ảnh hưởng nghiệp vụ lõi.
+- Chốt Firestore Security Rules.
+- Build APK demo cuối cùng.
 
-- Dang nhap bang Firebase Auth that.
-- Sau login doc Firestore `users/{uid}` de lay `role/status`.
-- Dieu huong theo role:
+Hưng nên hạn chế để Nam/Toàn sửa trực tiếp các file lõi như:
+
+- `lib/services/auth_service.dart`
+- `lib/services/destination_service.dart`
+- `lib/services/review_service.dart`
+- `lib/services/report_service.dart`
+- `lib/services/user_service.dart`
+- `lib/models/*`
+- `lib/constants/app_routes.dart`
+- `main.dart`
+- Firebase config/rules
+
+### Nam - Dev nhóm User Flow
+
+Phạm vi chính:
+
+- Home user-side
+- Search/Search Results
+- Destination Detail user-side
+- Favorites
+- Profile/My Reviews
+- Review user-side
+- Notification user-side
+
+Nam ưu tiên kiểm thử luồng user trước, sau đó nhận các task UI/empty state/text nhỏ trong đúng nhóm màn của mình.
+
+### Toàn - Dev nhóm Admin/Staff Flow
+
+Phạm vi chính:
+
+- Admin Dashboard
+- Admin Destination Management
+- Admin User Management
+- Admin Report/Review Moderation
+- Staff Home
+- Staff destination/review/report flow nếu có dùng chung màn admin
+
+Toàn ưu tiên kiểm thử luồng admin/staff và đối chiếu dữ liệu Firebase trước, sau đó nhận các task UI/logic nhỏ trong đúng nhóm màn của mình.
+
+## 2. Tình trạng project hiện tại
+
+Project đã có nền tảng cơ bản cho app Flutter + Firebase:
+
+- Firebase đã cấu hình bằng FlutterFire CLI.
+- `main.dart` đã gọi `Firebase.initializeApp`.
+- Firebase project ID: `travel-app-nhom7`.
+- App ưu tiên chạy Android.
+- Đã có UI cho User/Admin/Staff.
+- Mock data trong `lib/data/` vẫn còn để tham khảo/fallback, không xóa vội.
+
+## 3. Các module đã làm được
+
+### Auth và phân quyền
+
+- Đăng nhập Firebase Auth thật.
+- Đăng nhập bằng email hoặc số điện thoại + mật khẩu.
+- Số điện thoại được chuẩn hóa:
+  - `039...`
+  - `8439...`
+  - `+8439...`
+  đều được đưa về dạng ưu tiên `+84...`.
+- Sau login đọc Firestore `users/{uid}` để lấy `role/status`.
+- Điều hướng theo role:
   - `admin` -> Admin Dashboard
   - `staff` -> Staff Home
-  - con lai -> User Main Shell
-- Chan user co `status = locked` hoac `banned`.
-- Xoa stack login sau khi dang nhap thanh cong de back khong quay ve login.
-- Email/sdt da duoc chuan hoa trong code:
-  - Email trim + lowercase
-  - Phone ho tro `+843...`, `843...`, `03...`
-  - Luu/query phone uu tien format `+84...`
-- Dang ky co tao Auth user + Firestore profile.
-- Co luong xac minh phone OTP va email verification, nhung can kiem tra Firebase Console de dam bao Phone provider/test number dung.
+  - `user` -> Main Shell
+- Chặn tài khoản `locked` hoặc `banned`.
+- Đăng ký tạo Auth user + Firestore profile.
+- Đăng ký hiện chỉ yêu cầu xác minh số điện thoại bằng OTP, OTP thành công thì quay lại login.
+- Email verification route còn giữ trong app nhưng không còn là bước bắt buộc trong đăng ký.
 
-### User Shell va Navigation
+Điểm cần kiểm tra thêm:
 
-- Co `MainShell` voi bottom tab:
+- Phone Auth phải được bật trong Firebase Console.
+- SMS region policy phải cho phép Việt Nam nếu dùng SMS thật.
+- Nếu demo, nên cấu hình test phone number trong Firebase Console.
+- Quên mật khẩu bằng phone chỉ ổn khi tài khoản đã link phone provider thật.
+
+### Main shell/navigation user
+
+- User có bottom tab:
   - Home
   - Search
   - Favorites
   - Itinerary
   - Profile
-- Cac nut mo Home/Search/Profile/Favorites da duoc chinh de khong mat bottom tab bar khi dung trong shell.
-- Back vat ly:
-  - Dang o tab khac -> ve Home
-  - Dang o Home -> hoi xac nhan thoat app
+- Back vật lý:
+  - ở tab khác -> về Home
+  - ở Home -> hỏi xác nhận thoát app
+- Một số nút Home/Profile/Search đã được chỉnh để không mất bottom tab.
 
 ### Destinations
 
-- Model `DestinationModel` da ho tro Firestore.
-- `DestinationService` doc/ghi Firestore collection `destinations`.
-- User chi xem destination `status = published`.
-- Admin doc danh sach quan ly, them/sua/an/xoa mem.
-- Hidden/deleted khong hien phia user.
-- Anh destination hien bang `imageUrl`; `AppImage` co placeholder/error fallback.
-- Firebase Storage dependency van giu, nhung upload anh Storage co the bi gioi han neu Firebase plan/chua bat bucket.
+- `DestinationModel` hỗ trợ Firestore.
+- `DestinationService` dùng collection `destinations`.
+- User chỉ thấy `status = published`.
+- Admin/Staff có thể quản lý địa danh.
+- Có thêm/sửa/ẩn/bỏ ẩn/xóa mềm ở mức cơ bản.
+- `hidden/deleted` không hiện phía user.
+- Ảnh địa danh ưu tiên `imageUrl`.
+- `AppImage` dùng placeholder/error fallback để tránh crash khi ảnh rỗng/sai link.
 
-### Category
+Điểm cần kiểm tra thêm:
 
-- `CategoryService` doc Firestore collection `categories`.
-- Search va Home uu tien doc danh muc active tu Firestore.
-- Neu Firestore rong/loi thi fallback sang danh muc mac dinh.
+- Storage upload ảnh có thể chưa dùng được nếu Firebase Storage bucket/billing chưa sẵn sàng.
+- Tạm thời có thể nhập link ảnh vào `imageUrl`.
+
+### Categories
+
+- `CategoryService` đọc collection `categories`.
+- Home/Search ưu tiên danh mục active từ Firestore.
+- Nếu Firestore rỗng/lỗi thì fallback sang danh mục mặc định.
 
 ### Search
 
-- Search doc Firestore destinations.
-- Search local tren list Firestore theo:
+- Search đọc danh sách `published destinations` từ Firestore.
+- Tìm local theo:
   - name
   - province
   - region
   - category
   - tags
-- Search history dung SQLite.
-- Empty/error state da co muc co ban.
+- Có filter vùng miền gồm Bắc/Trung/Nam.
+- Search history dùng SQLite.
+- Empty/error state ở mức cơ bản.
 
 ### Favorites
 
-- Favorite/unfavorite da noi service that.
-- Favorites screen doc danh sach cua current user.
-- Empty state co nut "Kham pha" dieu huong ve tab Search, khong out ve login.
-- User counter `likeCount` duoc sync/cap nhat theo favorites.
+- Favorite/unfavorite đã nối service thật.
+- Favorites screen đọc theo current user.
+- Empty state có nút khám phá về tab Search.
+- Không nên hiện destination không còn `published` nếu service kiểm soát được.
 
-### Review / Report / Moderation
+### Reviews/Reports/Moderation
 
-- Review doc/ghi Firestore.
-- User da review mot destination thi khong duoc tao review moi trung lap.
-- Co like/dislike cho review.
-- User khong report review cua chinh minh.
-- Report pending/resolved/dismissed co service.
-- Admin/staff co luong xu ly report/review.
-- Review bi an co badge va han che thao tac lap lai.
-- Admin reply co luu thong tin nguoi phan hoi va han che reply nhieu lan theo service hien tai.
+- Review đọc/ghi Firestore.
+- User đã review một destination thì không tạo review trùng.
+- Rating 1-2 sao bắt nhập comment.
+- Có like/dislike review.
+- User không report review của chính mình.
+- Report có trạng thái pending/resolved/dismissed.
+- Admin/Staff có luồng xử lý report/review cơ bản.
+- Review hidden có badge và hạn chế ẩn lại/reply lại.
+- Reply admin có lưu thông tin người phản hồi ở mức service hiện tại.
+
+Điểm cần kiểm tra thêm:
+
+- Luồng reply review kiểu comment thread chưa phải module hoàn chỉnh.
+- Cần test kỹ hidden/reply/report để tránh phản hồi nhiều lần hoặc thao tác trên review đã hidden.
 
 ### Itinerary
 
-- Co tao/list/detail itinerary.
-- Co add destination vao itinerary.
-- Co chan add trung o muc service/man hinh hien tai.
-- Counter `checkInCount` hien dang duoc dung nhu so luong itinerary vi chua co module check-in that.
+- Có tạo/list/detail itinerary.
+- Có add destination vào itinerary.
+- Có chặn add trùng ở service.
+- Chi tiết itinerary có xóa itinerary.
+- Bỏ địa danh khỏi itinerary có confirm.
+- Tap destination trong itinerary mở detail nếu destination còn `published`.
 
-### Notification
+Điểm cần chốt nghiệp vụ:
 
-- Notification doc theo `receiverId`.
-- Home icon notification co badge realtime unread count.
-- Notification co mark read / mark all as read.
-- Co ho tro target de bam thong bao den destination/review lien quan neu co du lieu.
+- `checkInCount` hiện đang gần với số itinerary, chưa phải check-in thật.
+- Check-in thật nên là module riêng: user xác nhận đã đến địa danh, có timestamp và có thể có vị trí.
+
+### Notifications
+
+- Notification đọc theo `receiverId`.
+- Có mark as read và mark all as read.
+- Home icon notification có badge unread realtime.
+- Notification có thể mở destination liên quan nếu còn `published`.
+- Destination hidden/deleted/non-published sẽ không mở detail.
 
 ### Profile
 
-- Profile doc realtime theo current user.
-- Thong tin ca nhan dong theo Firestore/Auth.
-- Cac chi so:
-  - danh gia
-  - lich trinh
-  - yeu thich
-- Bam so danh gia -> mo danh sach danh gia cua user.
-- Bam item danh gia -> mo destination detail neu destination con `published`.
-- Bam lich trinh/yeu thich -> mo man hinh tuong ung.
+- Profile đọc realtime theo current user.
+- Nếu chưa đăng nhập thì không hiện profile giả.
+- Các chỉ số có thể điều hướng:
+  - Đánh giá -> My Reviews
+  - Lịch trình -> Itinerary
+  - Yêu thích -> Favorites
+- Edit Profile có cập nhật fullName/phone/bio/avatarUrl.
+- Avatar rỗng/link lỗi không crash.
 
 ### Admin
 
-- Admin Dashboard co thong ke tu service.
-- Cac card so lieu tren Dashboard bam duoc:
-  - Nguoi dung -> Admin User List
-  - Dia danh -> Admin Destination List
-  - Bao cao cho -> Admin Report List
-  - Danh gia -> Admin Review Reply
+- Dashboard có số liệu từ service ở mức cơ bản.
+- Card dashboard có thể bấm sang trang tương ứng.
 - Admin User Management:
   - list user
-  - khoa/mo khoa user
-  - chinh role
-  - chan admin tu khoa/ha quyen chinh minh
-  - tao staff profile dua tren UID Firebase Auth co san
+  - khóa/mở khóa
+  - đổi role
+  - chặn admin tự khóa/tự hạ quyền
+  - tạo staff dựa trên UID Auth có sẵn
+- Admin Destination Management:
+  - list/add/edit/hide/unhide/soft delete
+- Admin Report/Review:
+  - xử lý report/review ở mức cơ bản
 
-### GPS va SQLite
+## 4. Collection Firestore đang dùng
 
-- GPS nearby co fallback khi user tu choi quyen vi tri.
-- SQLite dung cho search history/recent data.
-- App khong nen crash khi khong co GPS hoac khong cap quyen vi tri.
-
-## 3. Nhung phan chua chac / de dev chinh kiem tra sau
-
-Day la cac phan nen de dev chinh kiem soat, khong giao code lon cho 2 ban moi neu chua ro.
-
-- Firebase Security Rules:
-  - Hien code da xu ly role o app/service.
-  - Rules can duoc sieu chat sau khi schema on dinh.
-- Phone Auth:
-  - Can kiem tra Phone provider, test number, SMS region policy, quota/billing.
-  - Reset password bang phone chi dung neu user da link phone provider that.
-- Email verification:
-  - Hien app van cho login khi email chua verified va hien thong bao.
-  - Neu muon bat buoc verified moi vao app thi dev chinh quyet dinh sau.
-- Check-in:
-  - Chua co module check-in that.
-  - Hien `checkInCount` dang duoc dung nhu itinerary count.
-  - Check-in that nen la module rieng: user xac nhan da den dia danh, co timestamp/location tuy nghiep vu.
-- Firebase Storage:
-  - Dependency con trong project.
-  - Neu chua co bucket/plan thi image upload se loi; hien co the dung `imageUrl` nhap link.
-- Text mojibake:
-  - Mot so text tieng Viet trong source dang bi loi ma hoa hien thi.
-  - Chua nen sua dong loat neu dang gap deadline; co the giao QA note lai.
-- Build warnings:
-  - `flutter analyze` con cac info deprecated cu nhu `withOpacity`, RadioListTile groupValue.
-  - Khong phai loi build.
-
-## 4. Firestore collections dang dung
-
-Nen giu ten collection nay de tranh vo service:
+Không đổi tên collection nếu chưa thống nhất:
 
 - `users`
 - `destinations`
@@ -184,9 +225,9 @@ Nen giu ten collection nay de tranh vo service:
 - `favorites`
 - `itineraries`
 - `notifications`
-- `bannedWords` neu co dung loc tu cam
+- `bannedWords` nếu có dùng lọc từ cấm
 
-Field quan trong trong `users/{uid}`:
+Field quan trọng trong `users/{uid}`:
 
 ```text
 uid
@@ -209,7 +250,7 @@ updatedAt
 lastLoginAt
 ```
 
-Field quan trong trong `destinations/{id}`:
+Field quan trọng trong `destinations/{id}`:
 
 ```text
 name
@@ -234,111 +275,97 @@ createdAt
 updatedAt
 ```
 
-## 5. Huong dan setup cho dev moi
+## 5. Quy tắc GitHub cho team mới
 
-### Clone project
+Vì Nam và Toàn chưa quen push/pull/merge, cả team nên dùng quy trình đơn giản và an toàn.
 
-```bash
-git clone https://github.com/tanhung-05/travel-app-nhom7.git
-cd travel-app-nhom7
-```
+### Luật quan trọng
 
-Neu folder repo that tren may co ten khac thi vao dung folder co `pubspec.yaml`.
+- Không code trực tiếp trên `main`.
+- Không tự merge PR.
+- Không sửa cùng một nhóm file với người khác.
+- Trước khi code luôn pull code mới nhất.
+- Một branch chỉ làm một task nhỏ.
+- Commit ít file, đúng phạm vi.
+- Không commit `build/`, `.dart_tool/`, APK, cache, keystore.
+- Không sửa `google-services.json`, `firebase_options.dart`, Firebase rules nếu chưa hỏi Hưng.
+- Không xóa dependency trong `pubspec.yaml` nếu chưa hỏi Hưng.
+- Không sửa service/model/route nếu chỉ đang làm QA/UI.
 
-### Lay code moi nhat
+### Bắt đầu một task
 
 ```bash
 git checkout main
 git pull origin main
+git checkout -b ten-branch
 flutter pub get
 ```
 
-### Kiem tra may co thiet bi
+Ví dụ:
 
 ```bash
-flutter devices
+git checkout -b qa/nam-user-flow
+git checkout -b qa/toan-admin-flow
 ```
 
-### Chay app
+### Trong lúc làm
+
+Kiểm tra file đã sửa:
 
 ```bash
-flutter run -d <device_id>
+git status
 ```
 
-### Build test
+Xem thay đổi:
+
+```bash
+git diff
+```
+
+Format file đã sửa:
+
+```bash
+dart format <file_da_sua>
+```
+
+### Trước khi push
 
 ```bash
 flutter analyze
 flutter build apk --debug
+git status
 ```
 
-Neu may Windows bi day o C hoac build cham, dev chinh dang dung cache Gradle o E:
+Nếu build chậm hoặc ổ C đầy:
 
 ```powershell
 $env:GRADLE_USER_HOME='E:\gradle-cache'
 flutter build apk --debug
 ```
 
-## 6. Cach lam viec tren GitHub de it loi
-
-Quy tac chung:
-
-- Khong code truc tiep tren `main`.
-- Moi viec tao branch rieng.
-- Truoc khi code phai `git pull`.
-- Mot branch chi lam mot nhom viec nho.
-- Khong sua cung mot file voi nguoi khac neu khong can.
-- Khong commit `build/`, `.dart_tool/`, file APK, cache, keystore.
-- Khong sua `google-services.json` neu khong duoc giao.
-- Khong xoa Firebase dependency neu khong duoc dev chinh dong y.
-
-### Quy trinh moi lan lam viec
+### Commit và push
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b ten-branch-cua-minh
-flutter pub get
+git add <file_da_sua>
+git commit -m "type: noi dung ngan gon"
+git push -u origin ten-branch
 ```
 
-Lam xong:
+Ví dụ:
 
 ```bash
-dart format <cac_file_da_sua>
-flutter analyze
-flutter build apk --debug
-git status
-git add <cac_file_da_sua>
-git commit -m "noi dung commit ngan gon"
-git push -u origin ten-branch-cua-minh
+git add QA_USER_FLOW_NOTES.md
+git commit -m "test: add user flow qa notes"
+git push -u origin qa/nam-user-flow
 ```
 
-Sau do tao Pull Request tren GitHub, khong tu merge neu chua co dev chinh review.
+Sau đó tạo Pull Request trên GitHub và báo Hưng review.
 
-### Cach dat ten branch
+### Khi bị conflict
 
-```text
-qa/user-flow-checklist
-qa/admin-flow-checklist
-fix/ui-text-profile
-fix/empty-state-favorites
-docs/team-handoff
-```
+Không tự bấm lung tung `accept all`.
 
-### Cach commit message
-
-Dung dang ngan gon:
-
-```text
-docs: add team handoff checklist
-test: add user flow qa notes
-fix: improve profile empty state text
-fix: update admin user validation
-```
-
-### Khi bi conflict
-
-Dung quy trinh:
+Quy trình:
 
 ```bash
 git checkout main
@@ -347,201 +374,346 @@ git checkout ten-branch-cua-minh
 git merge main
 ```
 
-Neu conflict:
+Nếu hiện conflict:
 
-- Dung lai, doc file conflict ky.
-- Khong chon "accept all incoming/current" neu khong hieu.
-- Bao dev chinh neu conflict o file logic nhu service/model/route.
+- Dừng lại đọc file conflict.
+- Nếu conflict ở service/model/route/Firebase config thì báo Hưng.
+- Nếu conflict ở file UI nhỏ thì resolve cẩn thận.
 - Sau khi resolve:
 
 ```bash
-dart format <file_conflict_da_sua>
+dart format <file_vua_resolve>
 flutter analyze
-git add <file_conflict_da_sua>
+git add <file_vua_resolve>
 git commit -m "chore: resolve merge conflict"
 git push
 ```
 
-## 7. Phan viec de it xung dot
+## 6. Phân việc cho Nam
 
-Khuyen nghi: 2 ban kia test truoc trong 1 vong, chua code logic lon. Dev chinh giu service/model/rules. Cach nay it gay vo app nhat.
+### Nhóm chức năng Nam phụ trách
 
-### Dev 1 - QA User Flow va Profile/Favorites/Search
+Nam phụ trách user-side:
 
-Pham vi:
-
-- Khong sua service.
-- Khong sua model.
-- Khong sua Firebase config.
-- Neu can code, chi sua text/empty state trong cac file duoc giao sau khi bao dev chinh.
-
-Man hinh can test:
-
-- Login/Register/Forgot Password/OTP
-- Home
+- Home user flow
 - Search/Search Results
-- Destination Detail
-- Write Review
-- Review List
+- Destination Detail phần user
 - Favorites
-- Itinerary List/Detail
-- Profile
-- My Reviews
-- Notification
+- Review user-side
+- Notification user-side
+- Profile/My Reviews
 
-Checklist test:
+### File Nam được ưu tiên đọc/test
 
-- User login email dung -> vao main shell.
-- User login phone/password dung -> vao main shell neu Firestore phone da dung.
-- User locked -> khong vao app.
-- Home co bottom tab.
-- Bam avatar Home -> sang tab Profile, van co bottom tab.
-- Bam search Home -> sang tab Search, van co bottom tab.
-- Search theo name/province/region/category.
-- Search history khong crash.
-- Destination hidden/deleted khong hien phia user.
-- ImageUrl rong/sai link khong crash.
-- Favorite/unfavorite cap nhat Favorites.
-- Favorites empty bam Kham pha -> sang tab Search, khong ve login.
-- Da review destination roi -> khong tao review trung.
-- Review 1-2 sao bat comment.
-- Like/dislike review hoat dong.
-- User khong report review cua minh.
-- Profile stat danh gia/lich trinh/yeu thich bam duoc.
-- Notification unread badge cap nhat.
+- `lib/screens/home/home_screen.dart`
+- `lib/screens/home/search_screen.dart`
+- `lib/screens/home/search_results_screen.dart`
+- `lib/screens/destination/destination_detail_screen.dart`
+- `lib/screens/destination/favorites_screen.dart`
+- `lib/screens/destination/write_review_screen.dart`
+- `lib/screens/destination/review_list_screen.dart`
+- `lib/screens/profile/profile_screen.dart`
+- `lib/screens/profile/edit_profile_screen.dart`
+- `lib/screens/profile/my_reviews_screen.dart`
+- `lib/screens/notification/notification_screen.dart`
 
-Output Dev 1 nen nop:
+### Việc Nam nên làm trước
 
-- File docs: `QA_USER_FLOW_NOTES.md`
-- Ghi theo format:
+Tạo file:
 
 ```text
-Man hinh:
-Tai khoan test:
-Buoc test:
-Ket qua mong doi:
-Ket qua thuc te:
-Screenshot/log neu co:
-Muc do: blocker | high | medium | low
+QA_USER_FLOW_NOTES.md
 ```
 
-### Dev 2 - QA Admin/Staff Flow va Firebase Data
+Test và ghi lỗi theo format:
 
-Pham vi:
+```text
+Màn hình:
+Tài khoản test:
+Bước test:
+Kết quả mong đợi:
+Kết quả thực tế:
+Screenshot/log:
+Mức độ: blocker | high | medium | low
+Đề xuất:
+```
 
-- Khong sua AuthService, DestinationService, ReviewService neu chua hoi dev chinh.
-- Khong sua rules neu chua co yeu cau.
-- Co the kiem tra data tren Firebase Console va ghi note.
+Checklist Nam:
 
-Man hinh can test:
+- Login user bằng email/password.
+- Login user bằng phone/password.
+- User locked/banned không vào app.
+- Home có bottom tab.
+- Bấm search từ Home không mất bottom tab.
+- Search theo name/province/region/category.
+- Search history không crash.
+- Filter Bắc/Trung/Nam hoạt động.
+- Destination `published` hiện phía user.
+- Destination `hidden/deleted` không hiện phía user.
+- `imageUrl` rỗng/sai link không crash.
+- Favorite/unfavorite hoạt động.
+- Favorites empty bấm Khám phá sang tab Search, không về login.
+- User chưa login không được viết review.
+- User đã review rồi không được review lần 2.
+- Rating 1-2 sao bắt comment.
+- Like/dislike review hoạt động.
+- User không report review của mình.
+- Notification unread badge cập nhật.
+- Mark read/mark all read hoạt động.
+- Profile hiển thị đúng user đăng nhập.
+- Profile stat bấm được.
+- My Reviews mở destination nếu còn `published`.
+
+### Task code nhỏ có thể giao Nam
+
+Chỉ giao sau khi Nam đã test và ghi note:
+
+- Sửa text/empty state ở user-side.
+- Sửa lỗi UI nhỏ không đụng service.
+- Thêm thông báo SnackBar rõ hơn ở user-side.
+- Cải thiện placeholder/error state.
+- Ghi tài liệu test user flow.
+
+Nam không nên tự sửa:
+
+- AuthService
+- ReviewService
+- FavoriteService
+- NotificationService
+- UserModel/ReviewModel
+- Firestore rules
+
+## 7. Phân việc cho Toàn
+
+### Nhóm chức năng Toàn phụ trách
+
+Toàn phụ trách admin/staff-side:
 
 - Admin Dashboard
-- Admin Destination List/Add/Edit
-- Admin User List
+- Admin Destination Management
+- Admin User Management
 - Admin Add Staff
 - Admin Lock/Role User
 - Admin Report List/Detail
 - Admin Review Reply
 - Staff Home
-- Staff destination management neu co
+- Staff moderation flow nếu dùng chung với admin
 
-Checklist test:
+### File Toàn được ưu tiên đọc/test
 
-- Admin login dung -> vao Admin Dashboard.
-- Staff login dung -> vao Staff Home.
-- Admin dashboard card bam dung route.
-- Admin khong tu khoa chinh minh.
-- Admin khong tu ha quyen minh.
-- Add destination co `status = published` thi user thay.
-- Hide destination thi user khong thay.
-- Unhide/publish destination thi user thay lai.
-- Soft delete thi khong hien trong user.
-- Admin add staff profile dung UID Auth.
-- Report pending -> xu ly resolve/dismiss.
-- Review hidden co badge.
-- Review hidden khong reply duoc.
-- Review da reply khong reply lan 2.
-- Permission denied Firebase thi app khong crash, co thong bao ro.
+- `lib/screens/admin/*`
+- `lib/screens/staff/*`
+- `lib/widgets/admin_*`
+- `lib/widgets/report_item.dart`
+- `lib/widgets/review_management_item.dart`
+- `lib/widgets/user_management_item.dart`
 
-Firebase data can doi chieu:
+Toàn chỉ đọc service để hiểu luồng, không sửa nếu chưa hỏi:
 
-- `users/{uid}` document ID trung Firebase Auth UID.
-- `role/status` dung lowercase.
+- `lib/services/destination_service.dart`
+- `lib/services/user_service.dart`
+- `lib/services/report_service.dart`
+- `lib/services/review_service.dart`
+
+### Việc Toàn nên làm trước
+
+Tạo file:
+
+```text
+QA_ADMIN_FIREBASE_NOTES.md
+```
+
+Test và ghi lỗi theo format:
+
+```text
+Màn hình:
+Role test: admin | staff
+Bước test:
+Kết quả mong đợi:
+Kết quả thực tế:
+Firestore collection/doc liên quan:
+Screenshot/log:
+Mức độ: blocker | high | medium | low
+Đề xuất:
+```
+
+Checklist Toàn:
+
+- Admin login vào đúng dashboard.
+- Staff login vào đúng staff home.
+- Admin dashboard card bấm đúng route.
+- Admin không tự khóa chính mình.
+- Admin không tự hạ quyền mình.
+- Admin tạo staff bằng UID Auth có sẵn.
+- User mới tạo có `role/status` đúng.
+- Admin list user không crash khi thiếu field.
+- Add destination tạo document đúng field.
+- Destination `published` user thấy.
+- Hide destination user không thấy.
+- Unhide/publish destination user thấy lại.
+- Soft delete không xóa cứng document.
+- Report pending xử lý được.
+- Report resolved/dismissed không xử lý lặp.
+- Review hidden có badge.
+- Review hidden không reply được.
+- Review đã reply không reply lần 2.
+- Permission denied không làm app crash.
+
+### Firebase data Toàn cần đối chiếu
+
+Trong Firebase Console:
+
+- `users/{uid}` document ID nên trùng Auth UID.
+- `role` dùng lowercase: `user`, `staff`, `admin`.
+- `status` dùng lowercase: `active`, `locked`, `banned`.
 - `email` lowercase.
-- `phone` dung `+84...`.
-- `destinations.status` chi dung `published/hidden/deleted`.
-- `categories.isActive = true` de hien tren Home/Search.
+- `phone` dùng dạng `+84...`.
+- `destinations.status` dùng `published`, `hidden`, `deleted`.
+- `categories.isActive = true` để hiện trên Home/Search.
 
-Output Dev 2 nen nop:
+### Task code nhỏ có thể giao Toàn
 
-- File docs: `QA_ADMIN_FIREBASE_NOTES.md`
-- Ghi ro loi Firebase la rule, provider, data field hay code.
+Chỉ giao sau khi Toàn đã test và ghi note:
 
-## 8. Viec nen de dev chinh lam
+- Sửa badge/status text trong admin UI.
+- Sửa empty/error state trong admin UI.
+- Sửa button bị dead route trong admin UI.
+- Sửa layout overflow nhỏ ở admin/staff screen.
+- Ghi tài liệu QA admin/Firebase.
 
-Day la cac viec de ban dev chinh lam tiep, vi anh huong logic/rules nhieu:
+Toàn không nên tự sửa:
 
-- Chot Security Rules Firestore.
-- Quyet dinh co bat buoc email verified moi login khong.
-- Quyet dinh nghiep vu check-in that.
-- Chot Storage upload hay chi dung imageUrl.
-- Chot format text tieng Viet va sua mojibake dong loat.
-- Refactor deprecated warnings neu co thoi gian.
-- Kiem tra phone OTP voi Firebase provider/test number.
-- Review/merge PR cua 2 dev kia.
+- AuthService
+- UserService
+- ReviewService
+- ReportService
+- DestinationService
+- Models
+- Firebase rules/config
 
-## 9. De xuat lich lam viec
+## 8. Nhiệm vụ của Hưng - Dev chính
 
-### Ngay 1
+Hưng tiếp tục giữ các việc ảnh hưởng lớn:
 
-- Dev chinh push code nen tang moi nhat.
-- Dev 1 test user flow va ghi `QA_USER_FLOW_NOTES.md`.
-- Dev 2 test admin/staff/Firebase data va ghi `QA_ADMIN_FIREBASE_NOTES.md`.
+- Review PR của Nam và Toàn.
+- Chốt Security Rules Firestore.
+- Chốt nghiệp vụ reset password bằng phone/email.
+- Chốt Phone Auth: test number, SMS region policy, SHA-1/SHA-256.
+- Chốt Storage: dùng Storage upload thật hay nhập `imageUrl`.
+- Chốt nghiệp vụ check-in thật.
+- Chốt review reply: admin-only reply hay thread comment nhiều người.
+- Sửa lỗi service/model/rules.
+- Dọn mojibake tiếng Việt nếu còn.
+- Dọn deprecated warnings nếu có thời gian.
+- Chuẩn bị data demo Firebase.
+- Build APK demo cuối.
 
-### Ngay 2
+### Checklist Hưng cần làm tiếp
 
-- Dev chinh doc QA notes, gom loi theo muc do.
-- Neu loi nho UI/text/empty state:
-  - giao Dev 1 sua user-side file rieng.
-  - giao Dev 2 sua admin-side file rieng.
-- Neu loi service/model/rules:
-  - dev chinh tu sua.
-
-### Ngay 3
-
-- Ca nhom test lai.
-- Dev chinh chot Firebase rules va data mau.
-- Build APK debug de demo.
-
-## 10. Checklist cho dev chinh truoc khi giao viec
-
-- [ ] Commit/push code hien tai len `main`.
-- [ ] Dam bao `.gitignore` khong commit `build/`, `.dart_tool/`, APK.
-- [ ] Tao 2 branch mau hoac huong dan 2 ban tao branch rieng.
-- [ ] Tao tai khoan Firebase Auth test:
+- [ ] Push bản nền mới nhất lên `main`.
+- [ ] Tạo/tối ưu Firestore Security Rules.
+- [ ] Tạo tài khoản test:
   - admin
   - staff
   - user
-- [ ] Kiem tra Firestore `users/{uid}` co role/status dung.
-- [ ] Tao it nhat 3 destinations `published`.
-- [ ] Tao 1 destination `hidden` de test.
-- [ ] Tao categories `isActive = true`.
-- [ ] Tao phone test trong Firebase Phone Auth neu test OTP.
-- [ ] Gui file nay cho 2 dev.
+- [ ] Kiểm tra mỗi Auth user có `users/{uid}` tương ứng.
+- [ ] Tạo data demo:
+  - ít nhất 5 destinations `published`
+  - 1 destination `hidden`
+  - 1 destination `deleted`
+  - vài categories active
+  - vài reviews/reports/notifications
+- [ ] Cấu hình Phone Auth test number nếu dùng OTP demo.
+- [ ] Hướng dẫn Nam/Toàn tạo branch và PR.
+- [ ] Chỉ merge PR khi build/analyze không có error.
 
-## 11. Lenh commit/push goi y cho file nay
+## 9. Các chức năng mở rộng cần mô tả nghiệp vụ
+
+Những phần này chưa nên để Nam/Toàn tự triển khai lớn nếu chưa có mô tả rõ.
+
+### Check-in thật
+
+Gợi ý nghiệp vụ:
+
+- User bấm check-in tại destination.
+- Có thể yêu cầu vị trí hiện tại gần destination trong bán kính nhất định.
+- Lưu collection riêng, ví dụ `checkIns`.
+- Field:
+  - `userId`
+  - `destinationId`
+  - `checkedInAt`
+  - `latitude`
+  - `longitude`
+- `checkInCount` nên đếm từ check-in thật, không dùng itinerary count nữa.
+
+### Review reply/thread
+
+Cần chốt:
+
+- Chỉ admin/staff được reply review?
+- Hay mọi user đều được trả lời như bình luận Facebook?
+- Nếu làm thread comment, nên tạo subcollection:
+  - `reviews/{reviewId}/replies/{replyId}`
+- Cần chống spam, report reply, ẩn reply.
+
+### Storage upload ảnh
+
+Cần chốt:
+
+- Nếu Firebase Storage dùng được:
+  - upload main image
+  - upload gallery
+  - lưu download URL vào Firestore
+- Nếu chưa dùng Storage:
+  - chỉ nhập `imageUrl` từ link ngoài
+  - validate URL và dùng placeholder khi lỗi
+
+### Firestore Security Rules
+
+Cần chốt theo role:
+
+- User chỉ đọc published destinations.
+- User chỉ sửa dữ liệu cá nhân của mình.
+- User tạo review/favorite/itinerary của mình.
+- Staff/Admin quản lý destinations/reviews/reports.
+- Chỉ Admin quản lý users/roles.
+
+## 10. Lịch làm việc gợi ý
+
+### Vòng 1 - Test trước khi code
+
+- Hưng push code mới nhất lên `main`.
+- Nam tạo branch `qa/nam-user-flow`, test user flow và ghi `QA_USER_FLOW_NOTES.md`.
+- Toàn tạo branch `qa/toan-admin-flow`, test admin/staff/Firebase và ghi `QA_ADMIN_FIREBASE_NOTES.md`.
+- Không sửa code lớn trong vòng này.
+
+### Vòng 2 - Sửa lỗi nhỏ ít xung đột
+
+- Hưng đọc note và chia task nhỏ.
+- Nam sửa user-side UI/empty state/text.
+- Toàn sửa admin-side UI/badge/empty state.
+- Hưng sửa service/model/rules nếu cần.
+
+### Vòng 3 - Test lại và chốt demo
+
+- Nam test lại user flow.
+- Toàn test lại admin/staff flow.
+- Hưng chốt Firebase data/rules và build APK.
+
+## 11. Lệnh commit tài liệu này
+
+Nếu chỉ commit tài liệu:
 
 ```bash
-git add TEAM_HANDOFF.md
-git commit -m "docs: add team handoff and qa plan"
-git push
+git add README.md TEAM_HANDOFF.md
+git commit -m "docs: update vietnamese team handoff"
+git push origin main
 ```
 
-Neu commit ca nhung sua doi code truoc do:
+Nếu đang có code sửa cùng đợt và Hưng muốn commit tất cả:
 
 ```bash
 git add .
-git commit -m "chore: stabilize app foundation and add team handoff"
-git push
+git commit -m "chore: update team docs and stabilize flows"
+git push origin main
 ```
-
