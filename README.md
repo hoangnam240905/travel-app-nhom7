@@ -16,7 +16,7 @@ travel-app-nhom7
 - Dev hỗ trợ 1: Nam
 - Dev hỗ trợ 2: Toàn
 
-Hiện tại Hưng là người giữ luồng kiến trúc chính, review code, merge Pull Request và chốt các thay đổi liên quan Firebase/service/rules. Nam và Toàn ưu tiên nhận từng nhóm chức năng riêng để ít đụng file nhau.
+Hiện tại Hùng là người giữ luồng kiến trúc chính, review code, merge Pull Request và chốt các thay đổi liên quan Firebase/service/rules. Nam và Toàn ưu tiên nhận từng nhóm chức năng riêng để ít đụng file nhau.
 
 ## 2. Công nghệ sử dụng
 
@@ -252,7 +252,7 @@ Chi tiết phân việc nằm trong `TEAM_HANDOFF.md`.
 
 Tóm tắt:
 
-- Hưng: dev chính, giữ service/model/rules, review PR, xử lý lỗi lõi.
+- Hùng: dev chính, giữ service/model/rules, review PR, xử lý lỗi lõi.
 - Nam: nhóm User flow gồm Search, Favorites, Profile, Review, Notification user-side.
 - Toàn: nhóm Admin/Staff flow gồm Dashboard, Destination management, User management, Report/Review moderation.
 
