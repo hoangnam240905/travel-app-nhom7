@@ -224,21 +224,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   Future<void> _afterLinkSuccess() async {
     if (!mounted) return;
     _showMessage('Xác minh số điện thoại thành công.');
-    final emailVerified = await _authService
-        .reloadCurrentUserAndCheckEmailVerified();
+    await _authService.signOut();
     if (!mounted) return;
-    if (emailVerified) {
-      await _authService.signOut();
-      if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
-      _showMessage('Đăng ký thành công. Vui lòng đăng nhập lại.');
-      return;
-    }
-    Navigator.pushReplacementNamed(
-      context,
-      AppRoutes.emailVerification,
-      arguments: {'phone': _phone},
-    );
+    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
+    _showMessage('Đăng ký thành công. Vui lòng đăng nhập lại.');
   }
 
   void _showMessage(String message, {bool isError = false}) {

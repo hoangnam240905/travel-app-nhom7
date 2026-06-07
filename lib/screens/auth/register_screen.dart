@@ -52,7 +52,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Đã tạo tài khoản và gửi email xác minh. Vui lòng tiếp tục xác minh số điện thoại.',
+            'Đã tạo tài khoản. Vui lòng xác minh số điện thoại để hoàn tất đăng ký.',
           ),
           backgroundColor: AppColors.success,
         ),

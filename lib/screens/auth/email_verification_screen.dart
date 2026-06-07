@@ -50,11 +50,20 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       final verified = await _authService
           .reloadCurrentUserAndCheckEmailVerified();
       if (!mounted) return;
+      if (verified) {
+        await _authService.signOut();
+        if (!mounted) return;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.login,
+          (_) => false,
+        );
+        _showMessage('Email đã được xác minh. Vui lòng đăng nhập lại.');
+        return;
+      }
       _showMessage(
-        verified
-            ? 'Email đã được xác minh.'
-            : 'Email chưa được xác minh, vui lòng kiểm tra hộp thư.',
-        isError: !verified,
+        'Email chưa được xác minh, vui lòng kiểm tra hộp thư.',
+        isError: true,
       );
     } catch (e) {
       if (!mounted) return;

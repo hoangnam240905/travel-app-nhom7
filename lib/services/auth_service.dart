@@ -112,7 +112,6 @@ class AuthService {
     }
 
     await user.updateDisplayName(fullName.trim());
-    await user.sendEmailVerification();
 
     await _users.doc(user.uid).set({
       'uid': user.uid,
@@ -124,7 +123,7 @@ class AuthService {
       'bio': '',
       'role': 'user',
       'status': 'active',
-      'emailVerified': user.emailVerified,
+      'emailVerified': false,
       'phoneVerified': false,
       'authProviders': ['password'],
       'reviewCount': 0,
