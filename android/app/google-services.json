@@ -12,7 +12,20 @@
           "package_name": "com.example.flutter_project_travel_07"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "839677726599-81hrfrf05qonek3u2mhvtnveb9oj0cnk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.flutter_project_travel_07",
+            "certificate_hash": "65aaacdf435f17e5de614bb6e53ca2f4cdc33654"
+          }
+        },
+        {
+          "client_id": "839677726599-oep5rrcaor65v5v5snqidnq03agrkrac.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCy2NN5kRLV_kRreCXdziDlEQfZlFoU8Qg"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "839677726599-oep5rrcaor65v5v5snqidnq03agrkrac.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
