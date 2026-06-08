@@ -8,6 +8,7 @@ import '../../services/category_service.dart';
 import '../../services/destination_service.dart';
 import '../../services/local_database_service.dart';
 import '../../widgets/app_image.dart';
+import '../../widgets/recent_destinations_section.dart';
 import '../../widgets/search_bar_widget.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -211,6 +212,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   return ListView(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     children: [
+                      const RecentDestinationsSection(horizontalPadding: 0),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [

@@ -307,6 +307,12 @@ class _ProfileMenu extends StatelessWidget {
             label: 'Lịch trình của tôi',
             onTap: () => Navigator.pushNamed(context, AppRoutes.itineraryList),
           ),
+          const Divider(height: 0, indent: 60),
+          _MenuItem(
+            icon: Icons.location_on_outlined,
+            label: 'Check-in của tôi',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.myCheckIns),
+          ),
           if (role == 'admin') ...[
             const Divider(height: 0, indent: 60),
             _MenuItem(

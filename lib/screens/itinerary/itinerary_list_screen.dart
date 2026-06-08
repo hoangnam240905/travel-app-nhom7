@@ -6,6 +6,7 @@ import '../../constants/app_text_styles.dart';
 import '../../models/itinerary_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/itinerary_service.dart';
+import '../../widgets/login_required_body.dart';
 
 class ItineraryListScreen extends StatelessWidget {
   const ItineraryListScreen({super.key});
@@ -14,6 +15,8 @@ class ItineraryListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final userId = AuthService().currentFirebaseUser?.uid;
     final itineraryService = ItineraryService();
+    final isStandaloneRoute =
+        ModalRoute.of(context)?.settings.name == AppRoutes.itineraryList;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -22,13 +25,16 @@ class ItineraryListScreen extends StatelessWidget {
         elevation: 0,
         title: Text('Lịch trình của tôi', style: AppTextStyles.appBarTitle),
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.textPrimary,
-          ),
-          onPressed: () => Navigator.maybePop(context),
-        ),
+        automaticallyImplyLeading: false,
+        leading: isStandaloneRoute
+            ? IconButton(
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                ),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
         actions: [
           IconButton(
             icon: const Icon(Icons.add_rounded, color: AppColors.primary),
@@ -38,7 +44,10 @@ class ItineraryListScreen extends StatelessWidget {
         ],
       ),
       body: userId == null
-          ? const Center(child: Text('Vui lòng đăng nhập để xem lịch trình'))
+          ? const LoginRequiredBody(
+              message: 'Vui lòng đăng nhập để xem lịch trình',
+              icon: Icons.route_outlined,
+            )
           : StreamBuilder<List<ItineraryModel>>(
               stream: itineraryService.getMyItineraries(userId),
               builder: (context, snapshot) {

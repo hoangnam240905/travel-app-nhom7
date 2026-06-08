@@ -7,6 +7,7 @@ import '../../models/notification_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/destination_service.dart';
 import '../../services/notification_service.dart';
+import '../../widgets/login_required_body.dart';
 
 class NotificationScreen extends StatelessWidget {
   const NotificationScreen({super.key});
@@ -62,9 +63,9 @@ class NotificationScreen extends StatelessWidget {
         ],
       ),
       body: firebaseUser == null
-          ? _EmptyState(
-              icon: Icons.notifications_none_rounded,
+          ? const LoginRequiredBody(
               message: 'Vui lòng đăng nhập để xem thông báo',
+              icon: Icons.notifications_none_rounded,
             )
           : StreamBuilder<List<NotificationModel>>(
               stream: _notificationService.getMyNotifications(firebaseUser.uid),

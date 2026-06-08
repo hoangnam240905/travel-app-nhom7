@@ -13,6 +13,7 @@ import '../../services/notification_service.dart';
 import '../../widgets/app_image.dart';
 import '../../widgets/destination_card_horizontal.dart';
 import '../../widgets/search_bar_widget.dart';
+import '../../widgets/recent_destinations_section.dart';
 import '../../widgets/section_header.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -192,6 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
+                const RecentDestinationsSection(),
               ],
             ),
           ),

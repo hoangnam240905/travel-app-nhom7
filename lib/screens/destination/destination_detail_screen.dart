@@ -11,7 +11,9 @@ import '../../services/report_service.dart';
 import '../../services/review_service.dart';
 import '../../widgets/app_image.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/check_in_button.dart';
 import '../../widgets/rating_widget.dart';
+import '../../widgets/review_replies_section.dart';
 
 class DestinationDetailScreen extends StatefulWidget {
   const DestinationDetailScreen({super.key});
@@ -199,6 +201,11 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: CheckInButton(destination: destination),
+                  ),
+                  const SizedBox(height: 12),
 
                   // Info tiles
                   if (destination.distance.isNotEmpty)
@@ -380,132 +387,132 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Reviews section
+                  // Reviews section — rating/count từ reviews thật (status=visible)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Đánh giá', style: AppTextStyles.headlineMedium),
-                        const SizedBox(height: 12),
-                        Row(
+                    child: StreamBuilder<List<app_review.ReviewModel>>(
+                      stream: _reviewService.getReviewsByDestinationId(
+                        destination.id,
+                      ),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                                ConnectionState.waiting &&
+                            !snapshot.hasData) {
+                          return const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('Không tải được đánh giá'),
+                          );
+                        }
+
+                        final reviews =
+                            snapshot.data ?? const <app_review.ReviewModel>[];
+                        final reviewCount = reviews.length;
+                        final avgRating = reviewCount == 0
+                            ? 0.0
+                            : reviews.fold<double>(
+                                    0,
+                                    (sum, review) => sum + review.rating,
+                                  ) /
+                                reviewCount;
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            Text(
+                              'Đánh giá',
+                              style: AppTextStyles.headlineMedium,
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
                               children: [
-                                Text(
-                                  destination.rating.toString(),
-                                  style: AppTextStyles.displayLarge.copyWith(
-                                    color: AppColors.primary,
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      avgRating.toStringAsFixed(1),
+                                      style: AppTextStyles.displayLarge
+                                          .copyWith(
+                                            color: AppColors.primary,
+                                          ),
+                                    ),
+                                    RatingWidget(rating: avgRating, size: 18),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      reviewCount == 0
+                                          ? 'Chưa có nhận xét'
+                                          : 'Dựa trên ${_fmt(reviewCount)} nhận xét',
+                                      style: AppTextStyles.caption,
+                                    ),
+                                  ],
+                                ),
+                                const Spacer(),
+                                if (reviewCount > 0)
+                                  GestureDetector(
+                                    onTap: () => Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.reviewList,
+                                      arguments: destination,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        'Xem tất cả',
+                                        style: AppTextStyles.buttonMedium
+                                            .copyWith(fontSize: 13),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                RatingWidget(
-                                  rating: destination.rating,
-                                  size: 18,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Dựa trên ${_fmt(destination.reviewCount)} nhận xét',
-                                  style: AppTextStyles.caption,
-                                ),
                               ],
                             ),
-                            const Spacer(),
-                            GestureDetector(
-                              onTap: () => Navigator.pushNamed(
-                                context,
-                                AppRoutes.reviewList,
-                                arguments: destination,
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  'Xem tất cả',
-                                  style: AppTextStyles.buttonMedium.copyWith(
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
+                            const SizedBox(height: 16),
+                            AppButton(
+                              label: 'Viết đánh giá',
+                              onPressed: () => _openWriteReview(destination),
                             ),
+                            const SizedBox(height: 16),
+                            if (reviews.isEmpty)
+                              Text(
+                                'Chưa có đánh giá nào.',
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              )
+                            else
+                              Column(
+                                children: reviews.take(3).map((review) {
+                                  final isOwnReview =
+                                      userId != null &&
+                                      review.userId == userId;
+                                  return _ReviewItem(
+                                    review: review,
+                                    currentUserId: userId,
+                                    canReport: !isOwnReview,
+                                    onReact: (reaction) =>
+                                        _reactToReview(review, reaction),
+                                    onReport: () => _showReportDialog(review),
+                                  );
+                                }).toList(),
+                              ),
                           ],
-                        ),
-                        const SizedBox(height: 16),
-                        AppButton(
-                          label: 'Viết đánh giá',
-                          onPressed: () => _openWriteReview(destination),
-                        ),
-                        const SizedBox(height: 16),
-                        StreamBuilder<List<app_review.ReviewModel>>(
-                          stream: _reviewService.getReviewsByDestinationId(
-                            destination.id,
-                          ),
-                          builder: (context, snapshot) {
-                            if (snapshot.connectionState ==
-                                    ConnectionState.waiting &&
-                                !snapshot.hasData) {
-                              return const Padding(
-                                padding: EdgeInsets.all(16),
-                                child: Center(
-                                  child: CircularProgressIndicator(
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                              );
-                            }
-                            if (snapshot.hasError) {
-                              return const Padding(
-                                padding: EdgeInsets.all(16),
-                                child: Text('Không tải được đánh giá'),
-                              );
-                            }
-                            final reviews =
-                                snapshot.data ??
-                                const <app_review.ReviewModel>[];
-                            if (reviews.isEmpty) {
-                              return Container(
-                                padding: const EdgeInsets.all(16),
-                                child: Text(
-                                  'Chưa có đánh giá nào.',
-                                  style: AppTextStyles.bodyMedium.copyWith(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              );
-                            }
-                            return Column(
-                              children: reviews.take(3).map((review) {
-                                final isOwnReview =
-                                    userId != null && review.userId == userId;
-                                return _ReviewItem(
-                                  review: review,
-                                  currentUserId: userId,
-                                  canReport: !isOwnReview,
-                                  onReact: (reaction) =>
-                                      _reactToReview(review, reaction),
-                                  onReport: () => _showReportDialog(review),
-                                );
-                              }).toList(),
-                            );
-                          },
-                        ),
-                        if (_showLegacyEmptyState(destination))
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              'Chưa có đánh giá nào.',
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                   SizedBox(height: 32 + MediaQuery.of(context).padding.bottom),
@@ -683,7 +690,6 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
   String _fmt(int count) =>
       count >= 1000 ? '${(count / 1000).toStringAsFixed(1)}k' : '$count';
 
-  bool _showLegacyEmptyState(DestinationModel destination) => false;
 }
 
 class _InfoTile extends StatelessWidget {
@@ -784,23 +790,12 @@ class _ReviewItem extends StatelessWidget {
                     fontStyle: FontStyle.italic,
                   ),
                 ),
-                if (review.reply.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySurface,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      'Phản hồi: ${review.reply}',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
+                ReviewRepliesSection(
+                  reviewId: review.id,
+                  currentUserId: currentUserId,
+                  legacyReply: review.reply,
+                  legacyRepliedByName: review.repliedByName,
+                ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -830,7 +825,7 @@ class _ReviewItem extends StatelessWidget {
                   child: TextButton.icon(
                     onPressed: canReport ? onReport : null,
                     icon: const Icon(Icons.flag_outlined, size: 16),
-                    label: Text(canReport ? 'Báo cáo' : 'Review của bạn'),
+                    label: Text(canReport ? 'Báo cáo' : 'Đánh giá của bạn'),
                   ),
                 ),
               ],

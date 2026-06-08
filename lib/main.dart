@@ -24,6 +24,7 @@ import 'screens/itinerary/create_itinerary_screen.dart';
 import 'screens/itinerary/itinerary_detail_screen.dart';
 import 'screens/itinerary/itinerary_list_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
+import 'screens/profile/my_checkins_screen.dart';
 import 'screens/profile/my_reviews_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/notification/notification_screen.dart';
@@ -92,6 +93,7 @@ class MyApp extends StatelessWidget {
         AppRoutes.profile: (context) => const ProfileScreen(),
         AppRoutes.editProfile: (context) => const EditProfileScreen(),
         AppRoutes.myReviews: (context) => const MyReviewsScreen(),
+        AppRoutes.myCheckIns: (context) => const MyCheckInsScreen(),
         AppRoutes.notifications: (context) => const NotificationScreen(),
 
         // Admin

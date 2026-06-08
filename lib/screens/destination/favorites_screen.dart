@@ -7,6 +7,7 @@ import '../../models/destination_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/favorite_service.dart';
 import '../../widgets/destination_card.dart';
+import '../../widgets/login_required_body.dart';
 
 class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key});
@@ -38,7 +39,10 @@ class FavoritesScreen extends StatelessWidget {
         centerTitle: true,
       ),
       body: userId == null
-          ? const Center(child: Text('Vui lòng đăng nhập để xem yêu thích'))
+          ? const LoginRequiredBody(
+              message: 'Vui lòng đăng nhập để xem yêu thích',
+              icon: Icons.favorite_border_rounded,
+            )
           : StreamBuilder<List<DestinationModel>>(
               stream: favoriteService.getMyFavoriteDestinations(userId),
               builder: (context, snapshot) {
