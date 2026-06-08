@@ -7,6 +7,7 @@ import '../../models/review_model.dart' as app_review;
 import '../../services/auth_service.dart';
 import '../../services/review_service.dart';
 import '../../widgets/rating_widget.dart';
+import '../../widgets/review_replies_section.dart';
 
 class ReviewListScreen extends StatelessWidget {
   const ReviewListScreen({super.key});
@@ -54,7 +55,18 @@ class ReviewListScreen extends StatelessWidget {
           }
           final reviews = snapshot.data ?? const <app_review.ReviewModel>[];
           if (reviews.isEmpty) {
-            return const Center(child: Text('Chưa có đánh giá nào'));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Chưa có đánh giá hiển thị.\nHãy là người đầu tiên viết đánh giá.',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            );
           }
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -154,18 +166,12 @@ class _ReviewListItem extends StatelessWidget {
           Text(review.timeAgo, style: AppTextStyles.caption),
           const SizedBox(height: 8),
           Text(review.comment, style: AppTextStyles.bodyMedium),
-          if (review.reply.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.primarySurface,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text('Phản hồi: ${review.reply}'),
-            ),
-          ],
+          ReviewRepliesSection(
+            reviewId: review.id,
+            currentUserId: currentUserId,
+            legacyReply: review.reply,
+            legacyRepliedByName: review.repliedByName,
+          ),
           const SizedBox(height: 8),
           Row(
             children: [

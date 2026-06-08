@@ -39,8 +39,25 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
 
   Future<void> _create() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_startDateCtrl.text.trim().isEmpty || _endDateCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vui lòng chọn ngày bắt đầu và ngày kết thúc')),
+      );
+      return;
+    }
     final startDate = _parseDate(_startDateCtrl.text);
     final endDate = _parseDate(_endDateCtrl.text);
+    final today = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day,
+    );
+    if (startDate != null && startDate.isBefore(today)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ngày bắt đầu không được trước hôm nay')),
+      );
+      return;
+    }
     if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -82,12 +99,18 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
   String? _required(String? value) =>
       value == null || value.trim().isEmpty ? 'Vui lòng nhập thông tin' : null;
 
-  Future<void> _pickDate(TextEditingController controller) async {
+  Future<void> _pickDate(
+    TextEditingController controller, {
+    bool isStartDate = false,
+  }) async {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final startDate = _parseDate(_startDateCtrl.text);
+    final firstDate = isStartDate ? today : (startDate ?? today);
     final picked = await showDatePicker(
       context: context,
-      initialDate: now,
-      firstDate: DateTime(now.year - 1),
+      initialDate: isStartDate ? today : (startDate ?? today),
+      firstDate: firstDate,
       lastDate: DateTime(now.year + 3),
     );
     if (picked == null) return;
@@ -160,7 +183,7 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
                       controller: _startDateCtrl,
                       readOnly: true,
                       suffixIcon: const Icon(Icons.calendar_month_outlined),
-                      onTap: () => _pickDate(_startDateCtrl),
+                      onTap: () => _pickDate(_startDateCtrl, isStartDate: true),
                     ),
                   ),
                   const SizedBox(width: 12),

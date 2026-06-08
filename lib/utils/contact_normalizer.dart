@@ -51,7 +51,7 @@ class ContactNormalizer {
       return 'Số điện thoại phải dùng mã Việt Nam +84';
     }
     if (!_vietnamPhonePattern.hasMatch(phone)) {
-      return 'Số điện thoại phải có dạng +84392410917 hoặc 0392410917';
+      return 'Số điện thoại phải có dạng +84xxxxxxxxx hoặc 0xxxxxxxxx';
     }
     return null;
   }

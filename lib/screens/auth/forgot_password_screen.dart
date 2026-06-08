@@ -49,7 +49,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       }
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      _showMessage(_friendlyError(e), isError: true);
+      _showMessage(_friendlyError(e, isEmail: _method == _ResetMethod.email), isError: true);
     } catch (e) {
       if (!mounted) return;
       _showMessage(e.toString().replaceFirst('Exception: ', ''), isError: true);
@@ -298,10 +298,12 @@ String? validatePhoneLegacy(String? value) {
   return null;
 }
 
-String _friendlyError(FirebaseAuthException error) {
+String _friendlyError(FirebaseAuthException error, {required bool isEmail}) {
   switch (error.code) {
     case 'user-not-found':
-      return 'Không tìm thấy tài khoản với email này.';
+      return isEmail
+          ? 'Không tìm thấy tài khoản với email này.'
+          : 'Không tìm thấy tài khoản với số điện thoại này.';
     case 'invalid-email':
       return 'Email không hợp lệ.';
     case 'too-many-requests':

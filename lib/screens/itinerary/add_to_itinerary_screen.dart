@@ -7,6 +7,7 @@ import '../../models/destination_model.dart';
 import '../../models/itinerary_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/itinerary_service.dart';
+import '../../widgets/login_required_body.dart';
 
 class AddToItineraryScreen extends StatelessWidget {
   const AddToItineraryScreen({super.key});
@@ -40,7 +41,7 @@ class AddToItineraryScreen extends StatelessWidget {
         ),
       ),
       body: userId == null
-          ? const Center(child: Text('Vui lòng đăng nhập'))
+          ? const LoginRequiredBody(message: 'Vui lòng đăng nhập để thêm lịch trình')
           : StreamBuilder<List<ItineraryModel>>(
               stream: itineraryService.getMyItineraries(userId),
               builder: (context, snapshot) {

@@ -8,6 +8,7 @@ import '../../models/review_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/destination_service.dart';
 import '../../services/review_service.dart';
+import '../../widgets/login_required_body.dart';
 import '../../widgets/app_image.dart';
 
 class MyReviewsScreen extends StatelessWidget {
@@ -30,7 +31,10 @@ class MyReviewsScreen extends StatelessWidget {
         centerTitle: true,
       ),
       body: userId == null
-          ? const Center(child: Text('Vui lòng đăng nhập để xem đánh giá'))
+          ? const LoginRequiredBody(
+              message: 'Vui lòng đăng nhập để xem đánh giá',
+              icon: Icons.rate_review_outlined,
+            )
           : StreamBuilder<List<ReviewModel>>(
               stream: _reviewService.getReviewsByUserId(userId),
               builder: (context, snapshot) {
